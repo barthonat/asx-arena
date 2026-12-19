@@ -1,3 +1,6 @@
+/* Show errors instead of an endless loading screen */
+window.addEventListener('error', e => {const a = document.getElementById('app');if(a && a.querySelector('.skeleton')) a.innerHTML = '<div class="card empty"><b>Something went wrong loading the arena.</b>Pull down to refresh. If it keeps happening, tell Claude this message: ' + String(e.message || e.error || 'unknown').replace(/[<>&]/g, '') + '</div>'});
+window.addEventListener('unhandledrejection', e => {const a = document.getElementById('app');if(a && a.querySelector('.skeleton')) a.innerHTML = '<div class="card empty"><b>Something went wrong loading the arena.</b>Pull down to refresh. Details: ' + String((e.reason && e.reason.message) || e.reason || 'unknown').replace(/[<>&]/g, '') + '</div>'});
 'use strict';
 /* ASX Model Arena dashboard. Reads data/summary.json, data/macro.json and data/models/<id>.json.
    All outside text goes through esc(); only http(s) links are allowed (CSP forbids inline scripts). */
@@ -116,7 +119,7 @@ function route(keep){
   charts.forEach(c => c.destroy());charts = [];
   closeSheet();fresh();
   const v = {'': today, compare, mine, market, about, model: () => modelView(a, b), trade: () => tradeView(a, b)}[k] || today;
-  Promise.resolve(v()).catch(err => {$('#app').innerHTML = `<div class="card empty"><b>Something went wrong showing this page.</b>${esc(err.message)}</div>`});
+  Promise.resolve().then(v).catch(err => {$('#app').innerHTML = `<div class="card empty"><b>Something went wrong showing this page.</b>${esc(err.message)}</div>`});
   if(keep !== true) window.scrollTo(0, 0);
 }
 const foot = () => `<div class="foot">A learning tool, not financial advice. No real money moves.<br><a href="#/about">How it works</a> · <a href="#/about/terms">What the words mean</a></div>`;

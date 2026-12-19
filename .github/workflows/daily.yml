@@ -35,6 +35,8 @@ jobs:
           git add data site/data
           git diff --cached --quiet || git commit -m "Arena run $(date -u +%Y-%m-%d)"
           for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done
+      - name: Stamp asset versions
+        run: python -m arena.stamp
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
