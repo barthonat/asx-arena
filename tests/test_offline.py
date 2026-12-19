@@ -37,10 +37,11 @@ def test_fetch_prices_multiindex(monkeypatch):
 def test_rba_parse(monkeypatch):
     csv = ("F1.1 INTEREST RATES AND YIELDS\nTitle,Cash Rate Target,Interbank Overnight Cash Rate\n"
            "Description,x,y\nFrequency,Daily,Daily\nSeries ID,FIRMMCRTD,FIRMMCRID\n"
-           "02-Dec-2026,4.85,4.85\n10-Nov-2026,4.85,4.85\n05-Nov-2026,4.60,4.60\n")
+           "05-Nov-2026,4.60,4.60\n10-Nov-2026,4.85,4.85\n02-Dec-2026,4.85,4.85\n")
     monkeypatch.setattr(data, "_get", lambda *a, **k: types.SimpleNamespace(content=csv.encode("latin-1")))
     r = data.fetch_rba_cash_rate()
     assert r["value"] == 4.85 and r["previous"] == 4.60 and r["direction"] == "rising"
+    assert data._parse_rba(csv.encode("utf-16"))["value"] == 4.85
 
 
 def test_classify():

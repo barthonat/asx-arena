@@ -374,31 +374,52 @@ MACRO_LINKS = [
 ]
 
 
+def _parse_rba(raw: bytes):
+    import csv
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        text = raw.decode("utf-16")
+    else:
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("cp1252", errors="replace")
+    rows_raw = list(csv.reader(io.StringIO(text)))
+    title = next((r for r in rows_raw if r and r[0].strip().strip('"').lower() == "title"), None)
+    if not title:
+        return None
+    col = next((i for i, c in enumerate(title) if "cash rate target" in c.lower()), None)
+    if col is None:
+        return None
+    rows = []
+    for r in rows_raw:
+        if len(r) <= col or not r[col].strip():
+            continue
+        for fmt in ("%d-%b-%Y", "%d/%m/%Y", "%Y-%m-%d", "%d-%b-%y"):
+            try:
+                rows.append((datetime.strptime(r[0].strip(), fmt).date(), float(r[col])))
+                break
+            except ValueError:
+                continue
+    if not rows:
+        return None
+    rows.sort()
+    last_d, last = rows[-1]
+    changes = [(d, v) for (d, v), (_, pv) in zip(rows[1:], rows[:-1]) if v != pv]
+    prev_change = changes[-1] if changes else (last_d, last)
+    before = next((v for d, v in reversed(rows) if d < prev_change[0]), last)
+    return {"value": last, "date": prev_change[0].isoformat(), "previous": before,
+            "direction": "rising" if last > before else "falling" if last < before else "steady"}
+
+
 def fetch_rba_cash_rate():
     r = _get("https://www.rba.gov.au/statistics/tables/csv/f1.1-data.csv", retries=1)
     if r is None:
         return None
     try:
-        lines = r.content.decode("latin-1").splitlines()
-        title_row = next(i for i, l in enumerate(lines) if l.lower().startswith("title"))
-        titles = lines[title_row].split(",")
-        col = next(i for i, c in enumerate(titles) if "cash rate target" in c.lower())
-        rows = []
-        for l in lines[title_row + 1:]:
-            parts = l.split(",")
-            if len(parts) > col:
-                try:
-                    d = datetime.strptime(parts[0], "%d-%b-%Y").date()
-                    rows.append((d, float(parts[col])))
-                except Exception:
-                    continue
-        if not rows:
-            return None
-        rows.sort()
-        last_d, last = rows[-1]
-        prev = next((v for d, v in reversed(rows) if v != last), last)
-        return {"value": last, "date": last_d.isoformat(), "previous": prev,
-                "direction": "rising" if last > prev else "falling" if last < prev else "steady"}
+        out = _parse_rba(r.content)
+        if out is None:
+            log.warning("RBA cash rate: could not parse file (starts %r)", r.content[:120])
+        return out
     except Exception as e:
         log.warning("RBA parse failed: %s", e)
         return None
