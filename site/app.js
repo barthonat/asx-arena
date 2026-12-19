@@ -1,87 +1,519 @@
-const $=s=>document.querySelector(s);let S=null,MACRO=null,chart=null,PERIOD='MoM';const cache={};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'#';
-const pct=(x,d=1)=>x==null||isNaN(x)?'–':(x>=0?'+':'')+(x*100).toFixed(d)+'%';
-const pcls=x=>x==null?'':(x>=0?'pos':'neg');const px=x=>x==null?'–':'$'+(x<1?Number(x).toFixed(3):Number(x).toFixed(2));const money=x=>x==null?'–':'$'+Number(x).toLocaleString('en-AU',{maximumFractionDigits:0});
-const PL={DoD:'Day',WoW:'Week',MoM:'Month',YoY:'Year',Live:'Since live start',Total:'Since start'};
-const COLORS={quality:'#2f5d8a',earnings:'#b8641f',trend:'#2a8a5a',positioning:'#8a3f8f'};
-const DASH={conservative:[2,3],balanced:[],aggressive:[8,4],reactive:[1,0]};const SHORT={conservative:'Cons.',balanced:'Bal.',aggressive:'Aggr.',reactive:'Bal.+news'};
-async function load(){S=await (await fetch('data/summary.json',{cache:'no-store'})).json();
- try{MACRO=await (await fetch('data/macro.json',{cache:'no-store'})).json()}catch(e){MACRO={}}
- $('#meta').innerHTML=`Each model started with ${money(S.start_cash)} · $${S.brokerage} brokerage per trade · data to <b>${esc(S.last_date)}</b> · live trading since <b>${esc(S.live_start)}</b> (earlier trades are a replay)`+(S.data_source!=='live'?' · <b class="neg">TEST DATA</b>':'');
- window.onhashchange=route;route()}
-async function model(id){if(!cache[id])cache[id]=await (await fetch(`data/models/${id}.json`,{cache:'no-store'})).json();return cache[id]}
-function route(){const h=location.hash.replace(/^#\/?/,'');const [k,arg]=h.split('/');
- document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.k===(k==='model'?'':k)));
- if(chart){chart.destroy();chart=null}
- ({'':leader,chart:chartView,market:market,learning:learningView,about:about,model:()=>modelView(arg)}[k]||leader)()}
-function notes(){return (S.notes||[]).map(n=>`<div class="note">${esc(n)}</div>`).join('')}
-function pills(cur,opts,fn){return `<div class="pills">${opts.map(o=>`<button class="${o===cur?'on':''}" data-fn="${fn}" data-arg="${o}">${PL[o]||o}</button>`).join('')}</div>`}
-function setPeriod(p){PERIOD=p;route()}
-function leader(){const B=S.benchmark;const rows=[...S.models].sort((a,b)=>(b.metrics.returns[PERIOD]??-9)-(a.metrics.returns[PERIOD]??-9));
- const roles=Object.keys(S.roles),profs=S.profiles.map(p=>p.id);
- const val=(r,p)=>S.models.find(m=>m.role===r&&m.profile===p).metrics.returns[PERIOD];
- const bv=B.returns[PERIOD];
- const shade=x=>{if(x==null)return'var(--chip)';const d=x-(bv??0);const a=Math.min(Math.abs(d)*6,0.85);return d>=0?`rgba(31,122,77,${a})`:`rgba(179,54,47,${a})`};
- const NW=(MACRO||{}).news_watch;const nwb=NW&&NW.actions&&NW.actions.length?`<div class="card"><b>News watch, ${esc(NW.date)}:</b> ${NW.actions.length} reaction${NW.actions.length>1?'s':''} today. ${NW.actions.slice(-3).map(a=>`${esc(a.action)} <b>${esc(a.code)}</b> (${esc(a.why)})`).join('; ')} · <a href="#/market">details</a></div>`:'';
- $('#app').innerHTML=notes()+nwb+`<h2>Which model is winning?</h2>${pills(PERIOD,['DoD','WoW','MoM','YoY','Live','Total'],'setPeriod')}
- <div class="card"><div class="muted" style="font-size:13px;margin-bottom:8px">Return over: <b>${PL[PERIOD]}</b>. Green beat the ASX 200 ETF (${pct(bv)}); red lagged it.</div>
- <div class="grid" style="grid-template-columns:minmax(72px,120px) repeat(${profs.length},minmax(0,1fr))"><div class="h"></div>${profs.map(p=>{const n=S.profiles.find(x=>x.id===p).name;return `<div class="h"><span class="lg">${esc(n)}</span><span class="sm">${esc(SHORT[p]||n)}</span></div>`}).join('')}
- ${roles.map(r=>`<div class="h" style="text-align:left">${esc(S.roles[r].name)}</div>`+profs.map(p=>{const x=val(r,p);return `<div style="background:${shade(x)};cursor:pointer" data-href="#/model/${r}-${p}"><span class="cellv">${pct(x)}</span></div>`}).join('')).join('')}</div></div>
- <div class="card scroll"><table><thead><tr><th>Model</th><th>Value</th><th>${PL[PERIOD]}</th><th>vs ASX 200</th><th>Worst fall</th><th>Hit rate</th><th>Trades</th></tr></thead><tbody>
- <tr class="bench"><td>ASX 200 ETF (benchmark)</td><td>${money(B.equity.at(-1)?.[1])}</td><td class="${pcls(bv)}">${pct(bv)}</td><td>–</td><td>${pct(B.max_drawdown)}</td><td>–</td><td>1</td></tr>
- ${rows.map(m=>{const r=m.metrics;return `<tr class="click" data-href="#/model/${m.id}"><td><b>${esc(m.role_name)}</b> · ${esc(m.profile_name)}</td><td>${money(r.equity)}</td><td class="${pcls(r.returns[PERIOD])}">${pct(r.returns[PERIOD])}</td><td class="${pcls(r.excess[PERIOD])}">${pct(r.excess[PERIOD])}</td><td>${pct(r.max_drawdown)}</td><td>${m.hit_rate==null?'–':Math.round(m.hit_rate*100)+'% <span class=muted>('+m.resolved+')</span>'}</td><td>${r.trades}</td></tr>`}).join('')}
- </tbody></table><div class="muted" style="font-size:12px;margin-top:8px">Worst fall = largest drop from a previous high. Hit rate = share of 3-month predictions that beat the market (number resolved in brackets). Tap a model to see what it holds, tracks, and why.</div></div>`}
-function chartView(){const roles=Object.keys(S.roles);
- $('#app').innerHTML=`<h2>Value of each $10,000 over time</h2><div class="row"><div>Show: <select id="flt"><option value="all">All models</option>${roles.map(r=>`<option value="r:${r}">${esc(S.roles[r].name)} only</option>`).join('')}${S.profiles.map(p=>`<option value="p:${p.id}">${esc(p.name)} only</option>`).join('')}</select></div><div class="muted" style="font-size:12px">Colour = role · line style = risk (dotted conservative, solid balanced, dashed aggressive). Grey = ASX 200 ETF. Vertical line = live start.</div></div><div class="card"><canvas id="cv" height="320"></canvas></div>`;drawChart()}
-function drawChart(){const f=$('#flt').value;const ms=S.models.filter(m=>f==='all'||(f[0]==='r'?m.role===f.slice(2):m.profile===f.slice(2)));
- const labels=S.benchmark.equity.map(e=>e[0]);const li=labels.findIndex(d=>d>=S.live_start);
- const ds=ms.map(m=>{const mp=Object.fromEntries(m.equity);return{label:`${m.role_name} · ${m.profile_name}`,data:labels.map(d=>mp[d]??null),borderColor:COLORS[m.role],borderDash:DASH[m.profile],borderWidth:1.6,pointRadius:0,tension:0.1}});
- ds.push({label:'ASX 200 ETF',data:S.benchmark.equity.map(e=>e[1]),borderColor:'#9a988f',borderWidth:2.5,pointRadius:0});
- const live={id:'live',afterDraw(c){if(li<0)return;const x=c.scales.x.getPixelForValue(li);const g=c.ctx;g.save();g.strokeStyle='#a86b00';g.setLineDash([4,4]);g.beginPath();g.moveTo(x,c.chartArea.top);g.lineTo(x,c.chartArea.bottom);g.stroke();g.fillStyle='#a86b00';g.font='11px sans-serif';g.fillText('live →',x+4,c.chartArea.top+12);g.restore()}};
- if(chart)chart.destroy();chart=new Chart($('#cv'),{type:'line',data:{labels,datasets:ds},plugins:[live],options:{responsive:true,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:14,font:{size:11}}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${money(c.parsed.y)}`}}},scales:{x:{ticks:{maxTicksLimit:8}},y:{ticks:{callback:v=>'$'+v.toLocaleString()}}}}})}
-function checks(cs){return `<ul class="checks">${(cs||[]).map(c=>`<li><span class="${c.pass===true?'ok':c.pass===false?'no':'na'}">${c.pass===true?'✓':c.pass===false?'✗':'•'}</span> ${esc(c.name)}: <b>${esc(c.value)}</b><span class="why">${esc(c.why)}</span></li>`).join('')}</ul>`}
-function links(ls){if(!ls||!ls.length)return'';return `<ul class="links">${ls.map(l=>`<li><span class="tag">${esc(l.kind)}</span>${l.price_sensitive?'<span class="tag sell">price sensitive</span>':''}<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a> <span class="muted">${esc(l.date||'')}${l.source?' · '+esc(l.source):''}</span></li>`).join('')}</ul>`}
-let TXF='all';function setTx(f){TXF=f;route()}
-async function modelView(id){const d=await model(id);const m=S.models.find(x=>x.id===id);const r=d.metrics;const T=d.tracking||{};
- const tx=[...d.txns].reverse().filter(t=>TXF==='all'||t.side===TXF||t.phase===TXF);
- $('#app').innerHTML=`<p><a href="#/">← Leaderboard</a></p><h2>${esc(d.role_info.name)} · ${esc(d.profile_info.name)}</h2>
- <div class="muted">${esc(d.role_info.description)} <br>Copies: ${esc(d.role_info.copies)}. Risk profile: ${esc(d.profile_info.description)}</div>
- <div class="stats" style="margin-top:12px">${[['Value',money(r.equity)],['Day',pct(r.returns.DoD)],['Week',pct(r.returns.WoW)],['Month',pct(r.returns.MoM)],['Year',pct(r.returns.YoY)],['Since live',pct(r.returns.Live)],['vs ASX 200 (total)',pct(r.excess.Total)],['Worst fall',pct(r.max_drawdown)],['Cash',pct(r.cash_pct,0)],['Closed trades won',r.win_rate==null?'–':Math.round(r.win_rate*100)+'%'],['Fees paid',money(r.fees)]].map(([k,v])=>`<div class="stat"><span>${k}</span><b class="${v.startsWith&&v.startsWith('+')?'pos':v.startsWith&&v.startsWith('-')?'neg':''}">${v}</b></div>`).join('')}</div>
- <h2>What it's tracking now <span class="muted" style="font-size:13px">as at ${esc(T.date)} · ${esc(T.regime)} · next full review in ${T.next_review_in_days} trading days</span></h2>
- ${(T.pending_orders||[]).length?`<div class="card"><h3>Orders for the next open</h3>${T.pending_orders.map(o=>`<p><span class="tag ${o.side}">${o.side}</span><b>${esc(o.code)}</b> ${esc(o.name)}: ${esc(o.summary)}</p>`).join('')}</div>`:''}
- <h3>Holdings (${(T.holdings||[]).length})</h3>${(T.holdings||[]).map(h=>`<details><summary><b>${esc(h.code)}</b> ${esc(h.name)} · ${money(h.value)} · <span class="${pcls(h.pnl_pct)}">${pct(h.pnl_pct)}</span> ${h.pending_sell?'<span class="tag sell">selling at next open</span>':''}</summary><div class="body"><p><b>Why it owns it:</b> ${esc(h.thesis)}</p><p class="muted">Bought ${esc(h.entry_date)} at ${px(h.avg_price)} · last ${px(h.last)} · trailing stop ${px(h.stop)} (sells if it closes below)</p><b>Checks today</b> ${h.still_qualifies===false?'<span class="tag sell">no longer qualifies</span>':''}${checks(h.checks)}${links(h.links)}</div></details>`).join('')||'<p class="muted">No holdings.</p>'}
- <h3>Watchlist: qualifies, not yet bought</h3>${(T.watchlist||[]).map(w=>`<details><summary>#${w.rank} <b>${esc(w.code)}</b> ${esc(w.name)} <span class="muted">· ${esc(w.status)}</span></summary><div class="body">${checks(w.checks)}${links(w.links)}</div></details>`).join('')||'<p class="muted">Nothing qualifies right now.</p>'}
- <h3>Near misses: fail just one check</h3>${(T.near_misses||[]).length?`<div class="card scroll"><table><tr><th>Stock</th><th>Missing check</th><th>Value</th></tr>${T.near_misses.map(n=>`<tr><td><b>${esc(n.code)}</b> ${esc(n.name)}</td><td>${esc(n.missing)}</td><td>${esc(n.value)}</td></tr>`).join('')}</table></div>`:'<p class="muted">None.</p>'}
- <h2>Every transaction and why (${d.txns.length})</h2>${pills(TXF,['all','buy','sell','live','replay'],'setTx')}
- ${tx.slice(0,300).map(t=>`<details><summary><span class="tag ${t.side}">${t.side}</span>${t.phase==='live'?'<span class="tag live">live</span>':'<span class="tag">replay</span>'}${t.intraday?'<span class="tag sell" style="background:#f6e7c8;color:#7a4e00">news, during the day</span>':''}<b>${esc(t.code)}</b> ${esc(t.name)} · ${esc(t.date)} · ${t.shares} @ ${px(t.price)} = ${money(t.value)}${t.pnl!=null?` · <span class="${pcls(t.pnl)}">${t.pnl>=0?'+':''}${money(t.pnl).replace('$-','-$')} (${pct(t.pnl_pct)})</span>`:''}</summary><div class="body"><p><b>${t.intraday?`Decided during trading on ${esc(t.date)} by the news watch, filled at the delayed price plus 0.5%.`:`Decided after the close on ${esc(t.decided_on)}, filled at the next open.`}</b> ${esc(t.summary)}</p>${t.days_held!=null?`<p class="muted">Held ${t.days_held} days; bought ${esc(t.entry_date)} at ${px(t.entry_price)}.</p>`:''}${t.checks&&t.checks.length?'<b>Checks at the time</b>'+checks(t.checks):''}<b>Sources at the time</b>${links(t.links)}</div></details>`).join('')}
- ${tx.length>300?'<p class="muted">Showing the latest 300.</p>':''}
- <h2>What it has learned</h2>${learnBlock(d.learning)}
- <h3>Recent predictions</h3><div class="card scroll"><table><tr><th>Made</th><th>Claim</th><th>Confidence</th><th>Result</th></tr>${[...d.predictions].reverse().slice(0,40).map(p=>`<tr><td>${esc(p.made_on)}</td><td style="white-space:normal;text-align:left">${esc(p.claim)}</td><td>${Math.round(p.confidence*100)}%</td><td>${p.status==='open'?'<span class=muted>open</span>':`<span class="${p.correct?'pos':'neg'}">${p.correct?'Right':'Wrong'} (${pct(p.excess)})</span>${p.cause?'<br><span class=muted style="font-size:12px">'+esc(p.cause)+'</span>':''}`}</td></tr>`).join('')}</table></div>`}
-function learnBlock(L){return `<div class="card"><p>${L.resolved} predictions resolved, ${L.open} still open. Hit rate <b>${L.hit_rate==null?'–':Math.round(L.hit_rate*100)+'%'}</b>, average result vs market <b class="${pcls(L.avg_excess)}">${pct(L.avg_excess)}</b>.</p>
- <h3>Suggested changes</h3><ul>${L.suggestions.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
- <h3>Is its confidence honest?</h3><div class="scroll"><table><tr><th>Confidence band</th><th>Calls</th><th>Expected right</th><th>Actually right</th></tr>${L.calibration.map(c=>`<tr><td>${c.range}</td><td>${c.n}</td><td>${c.expected==null?'–':Math.round(c.expected*100)+'%'}</td><td>${c.actual==null?'–':Math.round(c.actual*100)+'%'}</td></tr>`).join('')}</table></div>
- <h3>By market conditions</h3><div class="scroll"><table><tr><th>Market when bought</th><th>Calls</th><th>Hit rate</th><th>Avg vs market</th></tr>${L.by_regime.map(r=>`<tr><td>${esc(r.regime)}</td><td>${r.n}</td><td>${Math.round(r.hit_rate*100)}%</td><td class="${pcls(r.avg_excess)}">${pct(r.avg_excess)}</td></tr>`).join('')||'<tr><td colspan=4 class=muted>No resolved calls yet</td></tr>'}</table></div>
- <h3>Why it was wrong</h3>${L.mistake_causes.length?`<table>${L.mistake_causes.map(c=>`<tr><td>${esc(c.cause)}</td><td>${c.n}</td></tr>`).join('')}</table>`:'<p class=muted>No misses yet.</p>'}</div>`}
-async function learningView(){const ds=await Promise.all(S.models.map(m=>model(m.id)));
- $('#app').innerHTML=`<h2>Learning across all models</h2><p class="muted">Each buy records a dated prediction: "beats the ASX 200 ETF over the next ${S.horizon} trading days". Rules only change once a model has enough resolved calls; until then the arena just keeps score.</p>
- <div class="card scroll"><table><tr><th>Model</th><th>Resolved</th><th>Hit rate</th><th>Avg vs market</th><th>Top miss cause</th></tr>${ds.map(d=>`<tr class="click" data-href="#/model/${d.id}"><td>${esc(d.role_info.name)} · ${esc(d.profile_info.name)}</td><td>${d.learning.resolved}</td><td>${d.learning.hit_rate==null?'–':Math.round(d.learning.hit_rate*100)+'%'}</td><td class="${pcls(d.learning.avg_excess)}">${pct(d.learning.avg_excess)}</td><td style="white-space:normal">${esc(d.learning.mistake_causes[0]?.cause||'–')}</td></tr>`).join('')}</table></div>`}
-function market(){const M=MACRO||{};const r=M.rba_cash_rate;
- $('#app').innerHTML=`<h2>Market backdrop</h2>${r?`<div class="card"><b>RBA cash rate ${r.value}%</b> <span class="muted">(${esc(r.direction)}; previous ${r.previous}%, changed ${esc(r.date)})</span></div>`:''}
- <div class="card scroll"><table><tr><th>Market</th><th>Last</th><th>Day</th><th>Month</th><th>Year</th><th>Trend</th></tr>${(M.markets||[]).map(x=>`<tr><td>${esc(x.name)}</td><td>${Number(x.last).toLocaleString('en-AU',{maximumFractionDigits:2})}</td><td class="${pcls(x.chg_1d)}">${pct(x.chg_1d)}</td><td class="${pcls(x.chg_1m)}">${pct(x.chg_1m)}</td><td class="${pcls(x.chg_1y)}">${pct(x.chg_1y)}</td><td>${x.above_200d==null?'–':x.above_200d?'<span class=pos>above 200-day</span>':'<span class=neg>below 200-day</span>'}</td></tr>`).join('')}</table></div>
- ${newsWatch(M.news_watch)}<h3>Official sources</h3>${links((M.links||[]).map(l=>({kind:'Source',...l})))}`}
-function newsWatch(N){if(!N)return '<div class="card muted">The news watch runs every 30 minutes while the ASX is open. Nothing recorded yet.</div>';
- const lab={halt:'sell',bad:'sell',good:'buy',neutral:''};const imp=x=>x>0?`<span class="pos">+${x}</span>`:x<0?`<span class="neg">${x}</span>`:'<span class="muted">0</span>';
- return `<h2>News watch <span class="muted" style="font-size:13px">${esc(N.date)}, last checked ${esc(N.checked_at)} Sydney time · read by ${esc(N.reader)}</span></h2>
- <div class="card">ASX 200 today: <b class="${pcls(N.index_change)}">${pct(N.index_change)}</b> ${N.shock?'<span class="tag sell">market shock rule triggered</span>':''}<br><span class="muted" style="font-size:13px">Only the "Balanced + news" models act during the day. The others see the same news at the evening review.</span></div>
- <h3>What the news models did today</h3>${(N.actions||[]).length?`<div class="card scroll"><table class="left"><tr><th>Time</th><th>Model</th><th>Action</th><th>Because</th></tr>${N.actions.map(a=>`<tr class="click" data-href="#/model/${esc(a.model)}"><td>${esc(a.time)}</td><td>${esc(a.model)}</td><td>${esc(a.action)} <b>${esc(a.code)}</b></td><td style="white-space:normal;text-align:left">${esc(a.why)}</td></tr>`).join('')}</table></div>`:'<p class="muted">No reactions today.</p>'}
- <h3>Announcements from watched companies today</h3>${(N.announcements||[]).length?`<div class="card">${N.announcements.map(a=>`<p><span class="tag ${lab[a.label]||''}">${esc(a.label)}</span><b>${esc(a.code)}</b> <a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer">${esc(a.headline)}</a>${a.reason?`<br><span class="muted" style="font-size:13px">${esc(a.reason)} (read by ${esc(a.reader)})</span>`:''}</p>`).join('')}</div>`:'<p class="muted">None so far.</p>'}
- <h3>Market headlines, last 3 hours</h3><div class="card scroll"><table class="left"><tr><th>Time</th><th>Topic</th><th>Headline</th><th>Impact</th></tr>${(N.headlines||[]).map(h=>`<tr><td>${esc(h.time)}</td><td>${esc(h.topic)}</td><td style="white-space:normal;text-align:left"><a href="${esc(safeUrl(h.url))}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a>${h.read&&h.read.reason?`<br><span class="muted" style="font-size:12px">${esc(h.read.reason)}</span>`:''}</td><td>${imp(h.read?h.read.impact:0)}</td></tr>`).join('')}</table><div class="muted" style="font-size:12px;margin-top:6px">Impact: -2 strongly negative to +2 strongly positive for the ASX today.</div></div>`}
-function about(){$('#app').innerHTML=notes()+`<h2>How the arena works</h2><div class="card"><p>${S.models.length} paper portfolios (${Object.keys(S.roles).length} roles × ${S.profiles.length} risk profiles) each start with ${money(S.start_cash)}. The "Balanced + news" models also react during trading hours to company announcements, market shocks and headlines (see Market → News watch). After each ASX close, every model checks its holdings and, on review days, looks for new stocks. Orders fill at the next morning's open, ${(S.slippage*100).toFixed(1)}% worse than the quoted price, plus $${S.brokerage} brokerage. No real money is involved.</p></div>
- <h3>Roles (who it copies)</h3>${Object.values(S.roles).map(r=>`<div class="card"><b>${esc(r.name)}</b> <span class="muted">copies ${esc(r.copies)}</span><p>${esc(r.description)}</p></div>`).join('')}
- <h3>Risk profiles</h3><div class="card scroll"><table><tr><th>Profile</th><th>Stocks from</th><th>Max holdings</th><th>Max per stock</th><th>Max per sector</th><th>Trailing stop</th><th>Invested in downtrend</th><th>Review every</th></tr>${S.profiles.map(p=>`<tr><td>${esc(p.name)}</td><td>Top ${p.universe_top} by trading value</td><td>${p.max_positions}</td><td>${pct(p.max_weight,0).replace('+','')}</td><td>${pct(p.sector_cap,0).replace('+','')}</td><td>${pct(p.trailing_stop,0).replace('+','')}</td><td>${pct(p.max_invested_downtrend,0).replace('+','')}</td><td>${p.rebalance_every} days</td></tr>`).join('')}</table></div>
- <div class="note">For your own education, not financial advice. Free data can be wrong or missing; check announcements before acting on anything here.</div>`}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-fn]');if(b){({setPeriod,setTx})[b.dataset.fn]?.(b.dataset.arg);return}
- const r=e.target.closest('[data-href]');if(r&&!e.target.closest('a'))location.hash=r.dataset.href});
-document.addEventListener('change',e=>{if(e.target.id==='flt')drawChart()});
+'use strict';
+/* ASX Model Arena dashboard. Reads data/summary.json, data/macro.json and data/models/<id>.json.
+   All outside text goes through esc(); only http(s) links are allowed (CSP forbids inline scripts). */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
+const G = window.GLOSS, RISK = window.RISK, SS = window.STYLE_SHORT, S1 = window.STYLE_ONELINE, REASON = window.REASON;
+let S = null, M = {}, charts = [], ALL = null;
+const cache = {};
+const store = {get(k, d){try{const v = localStorage.getItem('arena.' + k);return v == null ? d : JSON.parse(v)}catch(e){return d}},
+  set(k, v){try{localStorage.setItem('arena.' + k, JSON.stringify(v))}catch(e){}}};
+const UI = {risk: store.get('risk', 'balanced'), when: 'MoM', scope: null, sort: 'ret', txf: 'all', txn: 60, crisk: 'balanced'};
+
+/* ---------- formatting ---------- */
+const pct = (x, d = 1) => x == null || isNaN(x) ? '–' : (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(d) + '%';
+const upct = (x, d = 0) => x == null || isNaN(x) ? '–' : Math.abs(x * 100).toFixed(d) + '%';
+const pts = x => x == null || isNaN(x) ? '–' : (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + ' pts';
+const cls = x => x == null ? '' : x >= 0 ? 'pos' : 'neg';
+const money = x => x == null ? '–' : (x < 0 ? '−$' : '$') + Math.abs(Number(x)).toLocaleString('en-AU', {maximumFractionDigits: 0});
+const price = x => x == null ? '–' : '$' + (x < 1 ? Number(x).toFixed(3) : Number(x).toFixed(2));
+const D = s => new Date(s + 'T12:00:00Z');
+const fd = (s, o = {weekday: 'short', day: 'numeric', month: 'short'}) => s ? D(s).toLocaleDateString('en-AU', {...o, timeZone: 'UTC'}).replace(',', '') : '–';
+const fdy = s => fd(s, {day: 'numeric', month: 'short', year: 'numeric'});
+const T = (k, txt) => `<button class="term" data-term="${k}">${esc(txt || G[k].label)}</button>`;
+const bumpy = v => v == null ? '–' : v < 0.10 ? 'Calm' : v < 0.18 ? 'Moderate' : 'Bumpy';
+const icon = {
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
+  moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2 2 0 0 0 4 0"/></svg>',
+  pulse: '<svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+  chev: '<span class="chev">›</span>',
+};
+const chip = {
+  done: d => `<span class="chip done">${icon.check}Done · ${esc(fd(d))}</span>`,
+  planned: d => `<span class="chip planned">${icon.clock}Planned · ${esc(fd(d))} 10:00</span>`,
+  now: t => `<span class="chip now"><span class="dot"></span>During trading${t ? ' · ' + esc(t) : ''}</span>`,
+  phase: p => p === 'live' ? '<span class="chip live">Live</span>' : '<span class="chip replay">Replay</span>',
+};
+
+/* ---------- Sydney clock: market timing ---------- */
+function sydNow(){
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-AU', {timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hour12: false}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const date = `${p.year}-${p.month}-${p.day}`;
+  return {date, mins: (+p.hour % 24) * 60 + +p.minute, wd: D(date).getUTCDay()};
+}
+const isWeekday = s => {const w = D(s).getUTCDay();return w > 0 && w < 6};
+const addDays = (s, n) => {const d = D(s);d.setUTCDate(d.getUTCDate() + n);return d.toISOString().slice(0, 10)};
+function nextTradingDay(s){let d = addDays(s, 1);while(!isWeekday(d)) d = addDays(d, 1);return d}
+function clock(){
+  const n = sydNow(), wk = isWeekday(n.date);
+  let state;
+  if(!wk) state = 'weekend';
+  else if(n.mins < 600) state = 'pre';
+  else if(n.mins < 970) state = 'open';
+  else state = S.last_date >= n.date ? 'evening' : 'post';
+  const nextOpen = (wk && n.mins < 600) ? n.date : nextTradingDay(n.date);
+  return {...n, state, nextOpen};
+}
+
+/* ---------- scope maths: replay vs live, from the daily value series ---------- */
+function liveDays(){return S.benchmark.equity.filter(e => e[0] >= S.live_start).length}
+function segment(eq, scope){
+  const pre = eq.filter(e => e[0] < S.live_start), post = eq.filter(e => e[0] >= S.live_start);
+  const base = scope === 'live' ? (pre.length ? pre.at(-1)[1] : S.start_cash) : S.start_cash;
+  const pts_ = scope === 'live' ? post : pre;
+  if(!pts_.length) return {ret: null, dd: null, vol: null, end: base, n: 0};
+  let peak = base, dd = 0, prev = base;const rs = [];
+  for(const [, v] of pts_){peak = Math.max(peak, v);dd = Math.min(dd, v / peak - 1);rs.push(v / prev - 1);prev = v}
+  const mean = rs.reduce((a, b) => a + b, 0) / rs.length;
+  const vol = rs.length > 5 ? Math.sqrt(rs.reduce((a, b) => a + (b - mean) ** 2, 0) / (rs.length - 1) * 252) : null;
+  return {ret: pts_.at(-1)[1] / base - 1, dd, vol, end: pts_.at(-1)[1], n: pts_.length};
+}
+function scoped(scope){
+  const B = segment(S.benchmark.equity, scope);
+  const ms = S.models.map(m => ({m, ...segment(m.equity, scope)}));
+  ms.forEach(x => x.vs = x.ret == null || B.ret == null ? null : x.ret - B.ret);
+  return {B, ms};
+}
+const defaultScope = () => liveDays() >= 20 ? 'live' : 'replay';
+const isTwin = m => {
+  if(m.profile !== 'reactive') return false;
+  const b = S.models.find(x => x.role === m.role && x.profile === 'balanced');
+  return b && b.metrics.equity === m.metrics.equity && b.metrics.trades === m.metrics.trades;
+};
+const mname = m => `${SS[m.role]} · ${RISK[m.profile]}`;
+const color = r => getComputedStyle(document.documentElement).getPropertyValue('--r-' + r).trim();
+
+/* ---------- loading ---------- */
+async function getJSON(u){const r = await fetch(u, {cache: 'no-store'});if(!r.ok) throw new Error(u + ' ' + r.status);return r.json()}
+async function model(id){if(!cache[id]) cache[id] = getJSON(`data/models/${encodeURIComponent(id)}.json`);return cache[id]}
+async function all(){if(!ALL) ALL = Promise.all(S.models.map(m => model(m.id)));return ALL}
+async function load(){
+  try{S = await getJSON('data/summary.json')}catch(e){
+    $('#app').innerHTML = `<div class="card empty"><b>Couldn’t load the arena’s data.</b>Check your connection and pull down to refresh. If it keeps happening, the evening job may have failed; see the Actions tab on GitHub.</div>`;return}
+  try{M = await getJSON('data/macro.json')}catch(e){M = {}}
+  UI.scope = defaultScope();
+  window.addEventListener('hashchange', route);route();
+}
+
+/* ---------- top bar freshness ---------- */
+function fresh(){
+  const c = clock(), N = M.news_watch;
+  let h;
+  if(c.state === 'open' && N && N.date === c.date && N.prices_as_of) h = `<button class="chip now term" data-term="delayed"><span class="dot"></span>~20 min old · ${esc(N.prices_as_of)}</button>`;
+  else h = `<button class="chip term" data-term="closing" style="text-decoration:none">Closing prices · ${esc(fd(S.last_date))}</button>`;
+  $('#fresh').innerHTML = h + (S.data_source !== 'live' ? ' <span class="chip sell">Test data</span>' : '');
+}
+
+/* ---------- router ---------- */
+function route(keep){
+  const h = location.hash.replace(/^#\/?/, ''), [k, a, b] = h.split('/');
+  const tab = {'': 'today', compare: 'compare', mine: 'mine', model: 'mine', trade: 'mine', market: 'market'}[k] || '';
+  document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('on', x.dataset.k === tab));
+  charts.forEach(c => c.destroy());charts = [];
+  closeSheet();fresh();
+  const v = {'': today, compare, mine, market, about, model: () => modelView(a, b), trade: () => tradeView(a, b)}[k] || today;
+  Promise.resolve(v()).catch(err => {$('#app').innerHTML = `<div class="card empty"><b>Something went wrong showing this page.</b>${esc(err.message)}</div>`});
+  if(keep !== true) window.scrollTo(0, 0);
+}
+const foot = () => `<div class="foot">A learning tool, not financial advice. No real money moves.<br><a href="#/about">How it works</a> · <a href="#/about/terms">What the words mean</a></div>`;
+
+/* ================= TODAY ================= */
+function statusCard(){
+  const c = clock(), lv = liveDays(), no = fd(c.nextOpen);
+  const msgs = {
+    weekend: ['Market closed for the weekend', `Plans made on Friday evening fill at <b>${no}, 10:00</b>. Nothing changes until then.`, icon.moon],
+    pre: ['Market opens at 10:00', `Last night’s plans fill at the open. There’s still time to read them first.`, icon.clock],
+    open: ['Market open', `The “+ news” models are watching announcements and headlines. Everyone else decides tonight.`, icon.pulse],
+    post: ['Market closed', `Tonight’s review runs after about 7:30pm. New plans will fill at <b>${no}, 10:00</b>.`, icon.moon],
+    evening: ['Tonight’s plans are set', `Anything planned fills at <b>${no}, 10:00</b>. You have until then to read the reasons.`, icon.check],
+  }[c.state];
+  const step = {pre: -1, open: 1, post: 2, evening: 3, weekend: 4}[c.state];
+  const tl = [['10:00', 'Open: plans fill'], ['During', 'News models act'], ['4:10pm', 'Close'], ['~7:30pm', 'Review: new plans']]
+    .map(([t, l], i) => `<div class="${i < step ? 'past' : ''} ${i === step || (step === 4 && i === 0) || (step === -1 && i === 0) ? 'cur' : ''}">${t}<br>${l}</div>`).join('');
+  const live = lv === 0
+    ? `<hr><p class="small" style="margin:0"><span class="chip live">Live test</span> starts with the open on <b>${fd(isWeekday(S.live_start) ? S.live_start : nextTradingDay(S.live_start))}</b>. Until then every result here is a ${T('replay', 'replay')} of the past year.</p>`
+    : lv < 20 ? `<hr><p class="small" style="margin:0"><span class="chip live">Live test</span> day ${lv} of the fair test. Results need about 20 trading days before they mean much; until then the headline uses the ${T('replay', 'replay')}.</p>` : '';
+  return `<div class="card"><div class="status ${c.state === 'open' ? 'open' : ''}"><div class="icon">${msgs[2]}</div><div><b class="ttl">${msgs[0]}</b><span class="small muted">${msgs[1]}</span></div></div><div class="timeline">${tl}</div>${live}</div>`;
+}
+function headline(){
+  const sc = UI.scope, {B, ms} = scoped(sc);
+  const span = sc === 'live' ? `In the ${T('live', 'live test')} so far` : `Over the ${T('replay', 'replay year')}`;
+  if(B.ret == null) return `<p class="lead">The live test hasn’t traded yet.</p>`;
+  const uniq = ms.filter(x => !isTwin(x.m) && x.ret != null);
+  const beat = uniq.filter(x => x.vs > 0).sort((a, b) => b.vs - a.vs);
+  let s = `${span}, the ${T('index', 'index fund')} turned $10,000 into <b>${money(B.end)}</b> (${pct(B.ret)}). `;
+  const tot = S.models.length;
+  if(beat.length === 0) s += `<b>None of the ${tot} models did better.</b> `;
+  else if(beat.length <= 2) s += `<b>Only ${beat.length === 1 ? 'one' : 'two'} of ${tot} models did better:</b> ${beat.map(x => `<a href="#/model/${x.m.id}">${esc(mname(x.m))}</a> (${pct(x.ret)})`).join(' and ')}. `;
+  else s += `<b>${beat.length} of ${tot} models did better</b>, led by <a href="#/model/${beat[0].m.id}">${esc(mname(beat[0].m))}</a> (${pct(beat[0].ret)}). `;
+  if(sc === 'replay' && beat.some(x => x.m.role === 'quality')) s += `Quality & Value’s replay is flattered, because it used today’s company figures for past dates. `;
+  const cons = uniq.filter(x => x.m.profile === 'conservative'), bold = uniq.filter(x => x.m.profile === 'aggressive');
+  if(cons.length && bold.length){
+    const cMax = Math.min(...cons.map(x => x.dd)), bMax = Math.min(...bold.map(x => x.dd));
+    s += `Careful models had the gentlest ride (${T('drop', 'worst drops')} up to ${upct(cMax)}); Bold ones fell as much as ${upct(bMax)}.`;
+  }
+  const r = UI.risk, mo = S.models.filter(m => m.profile === r).map(m => ({m, v: m.metrics.returns.MoM})).filter(x => x.v != null).sort((a, b) => b.v - a.v);
+  const bm = S.benchmark.returns.MoM;
+  const month = mo.length && bm != null ? `<p class="small muted" style="margin:10px 0 0">This month at ${RISK[r]} risk, <b>${esc(SS[mo[0].m.role])}</b> led (${pct(mo[0].v)}, index fund ${pct(bm)}). A month is a short window, so check the year before reading much into it.</p>` : '';
+  return `<p class="lead">${s}</p>${month}`;
+}
+function riskSeg(cur, fn){return `<div class="seg" role="tablist">${['conservative', 'balanced', 'aggressive', 'reactive'].map(p => `<button class="${p === cur ? 'on' : ''}" data-fn="${fn}" data-arg="${p}">${RISK[p]}</button>`).join('')}</div>`}
+function stylesCard(){
+  const r = UI.risk, w = UI.when, lv = liveDays();
+  const {B, ms} = w === 'MoM' ? {B: {ret: S.benchmark.returns.MoM}, ms: S.models.map(m => ({m, ret: m.metrics.returns.MoM}))} : scoped(w);
+  ms.forEach(x => x.vs = x.ret == null || B.ret == null ? null : x.ret - B.ret);
+  const yr = scoped('replay').ms;
+  const rows = ms.filter(x => x.m.profile === r).sort((a, b) => (b.vs ?? -9) - (a.vs ?? -9));
+  const scale = Math.max(0.02, ...rows.map(x => Math.abs(x.vs || 0)));
+  const label = {MoM: 'This month', replay: 'Replay year', live: 'Live test'}[w];
+  const twin = r === 'reactive' && rows.every(x => isTwin(x.m));
+  const body = (w === 'live' && lv === 0) ? `<div class="empty"><b>No live results yet</b>The live test starts with the next open. Come back after a few weeks; until then use the replay year, knowing it flatters.</div>`
+    : rows.map(x => {
+      const y = yr.find(z => z.m.id === x.m.id), wd = Math.abs(x.vs || 0) / scale * 50;
+      return `<div class="style-row" data-href="#/model/${x.m.id}"><div class="name"><span class="swatch" style="background:var(--r-${x.m.role})"></span>${esc(SS[x.m.role])}</div>
+        <div class="val ${cls(x.ret)}">${pct(x.ret)}</div>
+        <div class="bar" title="vs index fund"><span class="zero" style="left:50%"></span><i style="${x.vs >= 0 ? 'left:50%' : 'right:50%'};width:${wd}%;background:${x.vs >= 0 ? 'var(--good)' : 'var(--bad)'}"></i></div>
+        <div class="sub">${x.vs == null ? '' : `<b class="${cls(x.vs)}">${pts(x.vs)}</b> vs index · `}${w === 'MoM' ? `replay year ${pct(y.ret)}, ${T('drop', 'worst drop')} ${upct(y.dd)}` : `${T('drop', 'worst drop')} ${upct(x.dd)} · ${bumpy(x.vol)}`}</div></div>`}).join('');
+  return `<div class="card tight"><div style="padding:10px 16px 12px" class="stack">
+      <div class="row between"><h3 style="margin:0">Which style is working?</h3><span class="small muted">${T('risk', 'Risk')}</span></div>
+      ${riskSeg(r, 'setRisk')}
+      <div class="seg small">${['MoM', 'replay', 'live'].map(k => `<button class="${k === w ? 'on' : ''}" data-fn="setWhen" data-arg="${k}">${{MoM: 'This month', replay: 'Replay year', live: 'Live test'}[k]}</button>`).join('')}</div>
+      <div class="tiny muted">${label} · bar shows ahead (green) or behind (red) the ${T('index', 'index fund')}${B.ret != null ? ` (${pct(B.ret)})` : ''}</div>
+      ${twin ? `<div class="tiny muted">The “+ news” models are still exact copies of Middle: they only differ once they make a ${T('newsTrade', 'news trade')}.</div>` : ''}
+    </div>${body}<div style="padding:10px 16px"><a href="#/compare" class="small">Compare all 16 by gain and risk ›</a></div></div>`;
+}
+function mineCard(){
+  const id = store.get('mine', null);
+  if(!id) return `<div class="card"><h3>${icon.star.replace('<svg', '<svg width="16" height="16" style="stroke:var(--accent);fill:none;stroke-width:2"')} Follow a model</h3><p class="small muted">Pick one model to keep an eye on. Its evening plan and latest move will show here. It’s a bookmark, not a recommendation.</p><a class="btn" href="#/mine">Choose a model</a></div>`;
+  const m = S.models.find(x => x.id === id);if(!m) return '';
+  return `<div class="card" id="minecard"><div class="row between"><h3 style="margin:0">My model</h3><a href="#/model/${m.id}" class="small">Open ›</a></div>
+    <div class="row" style="margin-top:8px"><span class="swatch" style="background:var(--r-${m.role})"></span><b>${esc(mname(m))}</b><span class="grow"></span><b>${money(m.metrics.equity)}</b></div>
+    <div id="mineplan" class="small muted" style="margin-top:8px">Loading its plan…</div></div>`;
+}
+async function fillMine(){
+  const id = store.get('mine', null), el = $('#mineplan');if(!id || !el) return;
+  const d = await model(id), T_ = d.tracking || {}, po = T_.pending_orders || [], last = d.txns.at(-1), c = clock();
+  const plan = po.length ? po.map(o => `<div class="row" style="margin:6px 0"><span class="chip ${o.side}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span><b>${esc(o.code)}</b><span class="grow small muted">${esc(o.name)}</span>${chip.planned(c.nextOpen)}</div>`).join('')
+    : `<p style="margin:0">Nothing planned for ${fd(c.nextOpen)}. Next ${T('review', 'full review')} in ${T_.next_review_in_days ?? '–'} trading day${T_.next_review_in_days === 1 ? '' : 's'}.</p>`;
+  el.innerHTML = plan + (last ? `<hr><a class="item" style="padding:0;border:0" href="#/trade/${d.id}/${encodeURIComponent(last.id)}"><span class="code">${esc(last.code)}</span><span class="main"><span class="t">Latest: ${last.side === 'buy' ? 'bought' : 'sold'} ${esc(last.name)}</span><span class="d" style="display:block">${esc(firstSentence(last.summary))}</span></span>${icon.chev}</a>` : '');
+}
+function firstSentence(s){s = String(s || '');const i = s.search(/[.!?](\s|$)/);return i > 0 ? s.slice(0, i + 1) : s}
+function nextCard(){return `<div class="card tight" id="nextcard"><h3>Next at the open</h3><div class="empty" style="padding:14px">Loading all 16 plans…</div></div>`}
+function movesCard(){return `<div class="card tight" id="movescard"><h3>Latest moves</h3><div class="empty" style="padding:14px">Loading…</div></div>`}
+async function fillAll(){
+  const ds = await all(), c = clock();if(!$('#nextcard')) return;
+  const plans = [];
+  const real = ds.filter(d => !isTwin(S.models.find(m => m.id === d.id)));
+  real.forEach(d => (d.tracking?.pending_orders || []).forEach(o => plans.push({d, o})));
+  real.forEach(d => (d.tracking?.holdings || []).filter(h => h.pending_sell && !(d.tracking.pending_orders || []).some(o => o.code === h.code)).forEach(h => plans.push({d, o: {side: 'sell', code: h.code, name: h.name, summary: 'Selling at the next open.'}})));
+  const reviews = ds.map(d => ({d, n: d.tracking?.next_review_in_days})).filter(x => x.n != null).sort((a, b) => a.n - b.n);
+  const soonest = reviews.length ? reviews.filter(x => x.n === reviews[0].n) : [];
+  $('#nextcard').innerHTML = `<h3>Next at the open <span class="grow"></span>${chip.planned(c.nextOpen)}</h3>` + (plans.length
+    ? plans.map(({d, o}) => `<a class="item" href="#/model/${d.id}"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span><span class="d" style="display:block">${esc(mname(S.models.find(m => m.id === d.id)))} · ${esc(firstSentence(o.summary))}</span></span><span class="chip ${o.side}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span></a>`).join('')
+    : `<div style="padding:4px 16px 14px" class="small"><p>No trades are planned for the ${fd(c.nextOpen)} open. Models only sell between reviews, and none of their holdings broke a rule.</p>${soonest.length ? `<p class="muted" style="margin:0">Next ${T('review', 'full review')}: ${soonest.slice(0, 4).map(x => esc(mname(S.models.find(m => m.id === x.d.id)))).join(', ')}${soonest.length > 4 ? ` and ${soonest.length - 4} more` : ''}, in ${soonest[0].n} trading day${soonest[0].n === 1 ? '' : 's'}.</p>` : ''}</div>`);
+  // latest moves across models, with a "since you last looked" marker
+  const seen = store.get('seen', null);
+  const tx = [];real.forEach(d => d.txns.slice(-12).forEach(t => tx.push({d, t})));
+  tx.sort((a, b) => b.t.date.localeCompare(a.t.date) || b.t.id.localeCompare(a.t.id));
+  const fresh_ = seen ? tx.filter(x => x.t.date > seen).length : 0;
+  const top = tx.slice(0, 6);
+  $('#movescard').innerHTML = `<h3>Latest moves${seen && fresh_ ? ` <span class="chip live">${fresh_} new since ${esc(fd(seen))}</span>` : ''}</h3>` + top.map(({d, t}) => txItem(d, t, true)).join('');
+  store.set('seen', S.last_date);
+}
+function txItem(d, t, withModel){
+  const m = S.models.find(x => x.id === d.id);
+  const verb = t.side === 'buy' ? 'Bought' : 'Sold';
+  return `<a class="item" href="#/trade/${d.id}/${encodeURIComponent(t.id)}"><span class="code">${esc(t.code)}</span><span class="main"><span class="t">${verb} ${esc(t.name)}</span>
+    <span class="d" style="display:block">${withModel ? esc(mname(m)) + ' · ' : ''}${esc(REASON[t.reason_type] || firstSentence(t.summary))}</span>
+    <span class="chips">${t.intraday ? chip.now(t.time) : chip.done(t.date)}${chip.phase(t.phase)}</span></span>
+    ${t.pnl != null ? `<span class="r ${cls(t.pnl)}">${pct(t.pnl_pct)}<br><span class="tiny muted">${money(t.pnl)}</span></span>` : icon.chev}</a>`;
+}
+function newsMini(){
+  const N = M.news_watch;if(!N) return '';
+  const c = clock(), acts = N.actions || [], today_ = N.date === c.date;
+  return `<div class="card"><div class="row between"><h3 style="margin:0">News watch</h3><a class="small" href="#/market">All news ›</a></div>
+    <p class="small" style="margin:8px 0 0">${acts.length ? `${acts.length} news reaction${acts.length > 1 ? 's' : ''} ${today_ ? 'today' : 'on ' + fd(N.date)}: ${acts.slice(-2).map(a => `${esc(a.action)} <b>${esc(a.code)}</b>`).join(', ')}.` : `No news reactions ${today_ ? 'today' : 'on ' + fd(N.date)}.`} ${N.shock ? '<span class="chip sell">Market shock rule triggered</span>' : ''}
+    <span class="muted">${(N.headlines || []).length} headlines and ${(N.announcements || []).length} announcements checked, last at ${esc(N.checked_at)}.</span></p></div>`;
+}
+function today(){
+  const sc = UI.scope;
+  $('#app').innerHTML = `${statusCard()}
+   <div class="cols"><div>
+     <div class="card">${sc === 'replay' ? '<span class="chip replay" style="margin-bottom:10px">Replay year: flattered</span>' : '<span class="chip live" style="margin-bottom:10px">Live test</span>'}${headline()}</div>
+     ${stylesCard()}
+   </div><div>
+     ${mineCard()}${nextCard()}${movesCard()}${newsMini()}
+     <div class="card"><div class="row"><div class="grow"><b class="small">Get a nudge each evening</b><div class="tiny muted">Adds a weekday 8pm reminder to your calendar, when new plans are usually ready.</div></div><button class="btn" data-fn="ics">${icon.bell}Add</button></div></div>
+   </div></div>${foot()}`;
+  fillMine().catch(() => {});fillAll().catch(() => {});
+}
+
+/* ================= COMPARE ================= */
+function compare(){
+  const sc = UI.scope, lv = liveDays(), {B, ms} = scoped(sc);
+  const rows = ms.filter(x => !isTwin(x.m));
+  const twins = ms.filter(x => isTwin(x.m)).length;
+  const key = {ret: x => -(x.ret ?? -9), dd: x => -(x.dd ?? -9), ratio: x => -((x.ret ?? 0) / Math.max(x.vol || 1, 0.01))}[UI.sort];
+  rows.sort((a, b) => key(a) - key(b));
+  const empty = sc === 'live' && lv === 0;
+  $('#app').innerHTML = `<div class="pagehead"><h2>Compare gain and risk</h2><p class="small muted">The best model isn’t just the one that made the most. Look at how far each fell on the way, and pick a ride you could sit through.</p></div>
+   <div class="seg">${[['live', 'Live test'], ['replay', 'Replay year']].map(([k, l]) => `<button class="${k === sc ? 'on' : ''}" data-fn="setScope" data-arg="${k}">${l}</button>`).join('')}</div>
+   ${sc === 'replay' ? `<div class="banner"><div><b>Replay: the best case, not a forecast</b>A practice run on the past year, done all at once. Companies that collapsed are missing, and Quality & Value used today’s figures. ${T('replay', 'Why it flatters')}</div></div>` : ''}
+   ${empty ? `<div class="card empty"><b>The live test hasn’t traded yet</b>It starts with the open on the next trading day. Live results are the fair test; give them a few months.</div>` : `
+   <div class="card"><h3>Gain vs worst drop</h3><div class="tiny muted" style="margin-bottom:8px">Up is more gain. Right is a gentler ride. Top right is the sweet spot. Tap a dot.</div><div class="chartbox"><canvas id="sc"></canvas></div>
+     <div class="legend" style="margin-top:10px">${Object.keys(SS).map(r => `<span><i style="background:var(--r-${r})"></i>${esc(SS[r])}</span>`).join('')}<span><i style="background:var(--bench);border-radius:2px"></i>Index fund</span></div>
+     <div class="tiny muted" style="margin-top:6px">Shape: ● Careful ■ Middle ▲ Bold</div></div>
+   <div class="row between" style="margin-top:18px"><h3 style="margin:0">All models</h3></div>
+   <div class="seg small" style="margin-top:8px">${[['ret', 'Most gained'], ['dd', 'Smallest drop'], ['ratio', 'Gain per bump']].map(([k, l]) => `<button class="${k === UI.sort ? 'on' : ''}" data-fn="setSort" data-arg="${k}">${l}</button>`).join('')}</div>
+   <div class="card tight">
+     <div class="item" style="cursor:default"><span class="swatch" style="background:var(--bench);margin-top:6px"></span><span class="main"><span class="t">${T('index', 'Index fund')}</span><span class="d" style="display:block">Bought once, never traded · ${T('drop', 'worst drop')} ${upct(B.dd)} · ${bumpy(B.vol)}</span></span><span class="r">${pct(B.ret)}<br><span class="tiny muted">${money(B.end)}</span></span></div>
+     ${rows.map(x => `<a class="item" href="#/model/${x.m.id}"><span class="swatch" style="background:var(--r-${x.m.role});margin-top:6px"></span><span class="main"><span class="t">${esc(mname(x.m))}</span><span class="d" style="display:block">Worst drop ${upct(x.dd)} · ${bumpy(x.vol)} · ${x.m.hit_rate == null ? 'no calls yet' : Math.round(x.m.hit_rate * 100) + '% right calls'}</span></span><span class="r ${cls(x.ret)}">${pct(x.ret)}<br><span class="tiny ${cls(x.vs)}">${pts(x.vs)}</span></span></a>`).join('')}
+   </div>
+   ${twins ? `<p class="tiny muted">${twins} “+ news” models are hidden because they’re still identical to their Middle twins. They split off at their first ${T('newsTrade', 'news trade')}.</p>` : ''}
+   <div class="card"><div class="row between"><h3 style="margin:0">Value of $10,000 over time</h3></div><div style="margin:10px 0">${riskSeg(UI.crisk, 'setCRisk')}</div><div class="chartbox"><canvas id="lc"></canvas></div><div class="tiny muted" style="margin-top:6px">Four styles at one risk setting, plus the index fund (grey, dashed).</div></div>`}
+   ${foot()}`;
+  if(!empty){scatter(rows, B);lines(sc)}
+}
+function scatter(rows, B){
+  const shape = {conservative: 'circle', balanced: 'rect', aggressive: 'triangle', reactive: 'rectRot'};
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(), line = getComputedStyle(document.documentElement).getPropertyValue('--line').trim();
+  const ds = rows.map(x => ({label: mname(x.m), id: x.m.id, data: [{x: Math.abs(x.dd) * 100, y: x.ret * 100}], backgroundColor: color(x.m.role), pointStyle: shape[x.m.profile], pointRadius: 7, pointHoverRadius: 9}));
+  ds.push({label: 'Index fund', data: [{x: Math.abs(B.dd) * 100, y: B.ret * 100}], backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bench').trim(), pointStyle: 'crossRot', borderColor: getComputedStyle(document.documentElement).getPropertyValue('--bench').trim(), borderWidth: 3, pointRadius: 9});
+  charts.push(new Chart($('#sc'), {type: 'scatter', data: {datasets: ds}, options: {maintainAspectRatio: false, animation: false,
+    onClick: (e, els) => {const d = els[0] && ds[els[0].datasetIndex];if(d && d.id) location.hash = '#/model/' + d.id},
+    plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${c.parsed.y >= 0 ? '+' : ''}${c.parsed.y.toFixed(1)}%, worst drop ${c.parsed.x.toFixed(0)}%`}}},
+    scales: {x: {reverse: true, title: {display: true, text: '← bigger drop   ·   gentler ride →', color: ink, font: {size: 11}}, ticks: {color: ink, callback: v => v + '%'}, grid: {color: line}},
+      y: {title: {display: true, text: 'Gain', color: ink, font: {size: 11}}, ticks: {color: ink, callback: v => (v > 0 ? '+' : '') + v + '%'}, grid: {color: c => c.tick.value === 0 ? ink : line}}}}}));
+}
+function lines(sc){
+  const labels = S.benchmark.equity.filter(e => sc === 'live' ? e[0] >= S.live_start : e[0] < S.live_start).map(e => e[0]);
+  const ms = S.models.filter(m => m.profile === UI.crisk);
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(), line = getComputedStyle(document.documentElement).getPropertyValue('--line').trim();
+  const norm = eq => {const mp = Object.fromEntries(eq);const base = sc === 'live' ? (eq.filter(e => e[0] < S.live_start).at(-1)?.[1] || S.start_cash) : S.start_cash;return labels.map(d => mp[d] == null ? null : mp[d] / base * 10000)};
+  const ds = ms.map(m => ({label: SS[m.role], data: norm(m.equity), borderColor: color(m.role), borderWidth: 2, pointRadius: 0, tension: 0.15}));
+  ds.push({label: 'Index fund', data: norm(S.benchmark.equity), borderColor: getComputedStyle(document.documentElement).getPropertyValue('--bench').trim(), borderDash: [5, 4], borderWidth: 2, pointRadius: 0});
+  charts.push(new Chart($('#lc'), {type: 'line', data: {labels: labels.map(d => fd(d, {day: 'numeric', month: 'short'})), datasets: ds}, options: {maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
+    plugins: {legend: {position: 'bottom', labels: {boxWidth: 12, font: {size: 11}, color: ink}}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${money(c.parsed.y)}`}}},
+    scales: {x: {ticks: {maxTicksLimit: 5, color: ink, maxRotation: 0}, grid: {display: false}}, y: {ticks: {color: ink, callback: v => '$' + (v / 1000).toFixed(1) + 'k'}, grid: {color: line}}}}}));
+}
+
+/* ================= MY MODEL ================= */
+function mine(){
+  const id = store.get('mine', null);
+  if(id && S.models.some(m => m.id === id)){location.replace('#/model/' + id);return}
+  chooser();
+}
+function chooser(){
+  const yr = scoped('replay').ms;
+  $('#app').innerHTML = `<div class="pagehead"><h2>Choose a model to follow</h2><p class="small muted">Its evening plan and latest moves will appear on Today. Choose by how much drop you could stomach, not just by gains. This is a bookmark, not advice. You can change it any time.</p></div>
+   ${Object.keys(SS).map(r => `<div class="card tight"><h3><span class="swatch" style="background:var(--r-${r})"></span>${esc(SS[r])}</h3><div class="tiny muted" style="padding:0 16px 6px">${esc(S1[r])}</div>
+     ${['conservative', 'balanced', 'aggressive', 'reactive'].map(p => {const x = yr.find(z => z.m.role === r && z.m.profile === p);return `<a class="item" href="#/model/${x.m.id}"><span class="main"><span class="t">${RISK[p]}</span><span class="d" style="display:block">Replay ${pct(x.ret)} · worst drop ${upct(x.dd)}${isTwin(x.m) ? ' · same as Middle so far' : ''}</span></span>${icon.chev}</a>`}).join('')}</div>`).join('')}${foot()}`;
+}
+function rulesText(p){
+  return [`Picks from ${p.universe_top >= 200 ? 'the whole ASX 200' : `the ${p.universe_top} most-traded ASX stocks`}.`,
+    `Holds up to ${p.max_positions} stocks, no more than ${upct(p.max_weight)} in any one.`,
+    `No more than ${upct(p.sector_cap)} in one industry.`,
+    `${T('safetySell', 'Sells')} a stock that falls ${upct(p.trailing_stop)} below its high since purchase.`,
+    p.max_invested_downtrend >= 1 ? 'Stays fully invested even when the market is falling.' : `When the market is falling, keeps at least ${upct(1 - p.max_invested_downtrend)} in cash.`,
+    `Looks for new stocks every ${p.rebalance_every} trading days (a ${T('review', 'full review')}).`];
+}
+async function modelView(id, tab = 'now'){
+  const m = S.models.find(x => x.id === id);if(!m){location.replace('#/mine');return}
+  $('#app').innerHTML = `<div class="skeleton"></div>`;
+  const d = await model(id), T_ = d.tracking || {}, mine_ = store.get('mine', null) === id, c = clock();
+  const rp = segment(m.equity, 'replay'), lvs = segment(m.equity, 'live'), Br = segment(S.benchmark.equity, 'replay'), Bl = segment(S.benchmark.equity, 'live');
+  const L = d.learning || {}, twin = isTwin(m);
+  const take = `In the ${T('replay', 'replay year')} it turned $10,000 into <b>${money(rp.end)}</b> (${pct(rp.ret)}), <b class="${cls(rp.ret - Br.ret)}">${Math.abs((rp.ret - Br.ret) * 100).toFixed(1)} points ${rp.ret >= Br.ret ? 'ahead of' : 'behind'}</b> the index fund. At its worst it was down ${upct(rp.dd)} from a high.`
+    + (lvs.n ? ` In the ${T('live', 'live test')} so far: <b class="${cls(lvs.ret)}">${pct(lvs.ret)}</b> (index fund ${pct(Bl.ret)}).` : '');
+  const tabs = [['now', 'Now & next'], ['trades', 'Trades'], ['record', 'Track record'], ['rules', 'Rules']];
+  $('#app').innerHTML = `<a class="back" href="#/compare">‹ All models</a>
+   <div class="pagehead"><div class="kicker" style="color:var(--r-${m.role})">${esc(SS[m.role])}</div><div class="row between"><h2>${esc(mname(m))}</h2>
+     <button class="btn ${mine_ ? 'primary' : ''}" data-fn="pin" data-arg="${m.id}" aria-pressed="${mine_}">${icon.star}${mine_ ? 'My model' : 'Follow'}</button></div>
+     <p class="small muted">${esc(S1[m.role])}. Copies ${esc(d.role_info.copies.toLowerCase())}. ${esc(RISK[m.profile])} risk: ${esc(d.profile_info.description)}</p></div>
+   <div class="card"><span class="chip replay" style="margin-bottom:8px">Replay: flattered</span><p class="lead" style="font-size:16px">${take}</p>
+     ${twin ? `<p class="small muted" style="margin:8px 0 0">This is the news-reacting twin of ${esc(SS[m.role])} · Middle. It hasn’t made a ${T('newsTrade', 'news trade')} yet, so its numbers are identical. The comparison starts with its first reaction.</p>` : ''}</div>
+   <div class="stats">
+     <div class="stat"><span class="k">Value now</span><span class="v">${money(m.metrics.equity)}</span><span class="h">from $10,000</span></div>
+     <div class="stat"><span class="k">${T('vsIndex')}</span><span class="v ${cls(rp.ret - Br.ret)}">${pts(rp.ret - Br.ret)}</span><span class="h">replay year</span></div>
+     <div class="stat"><span class="k">${T('drop')}</span><span class="v">${upct(rp.dd)}</span><span class="h">${bumpy(rp.vol)} ride</span></div>
+     <div class="stat"><span class="k">${T('rightCalls')}</span><span class="v">${L.resolved ? `${Math.round(L.hit_rate * L.resolved)} of ${L.resolved}` : '–'}</span><span class="h">3-month predictions</span></div>
+   </div>
+   <div class="seg" style="margin-top:14px">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-href="#/model/${id}/${k}">${l}</button>`).join('')}</div>
+   <div id="tab">${{now: nowTab, trades: tradesTab, record: recordTab, rules: rulesTab}[tab](d, m, c)}</div>${foot()}`;
+}
+function checksList(cs){return `<ul class="checks">${(cs || []).map(c => `<li><span class="mark ${c.pass === true ? 'ok' : c.pass === false ? 'no' : 'na'}">${c.pass === true ? '✓' : c.pass === false ? '✗' : '•'}</span><span><b>${esc(c.name)}</b>: ${esc(c.value)}<span class="why">${esc(c.why)}</span></span></li>`).join('')}</ul>`}
+function linksList(ls){if(!ls || !ls.length) return '';return `<ul class="links">${ls.map(l => `<li><span class="chip" style="margin-right:6px">${esc(l.kind)}</span>${l.price_sensitive ? '<span class="chip warn" style="margin-right:6px">Price sensitive</span>' : ''}<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a> <span class="tiny muted">${esc(l.date ? fd(l.date) : '')}${l.source ? ' · ' + esc(l.source) : ''}</span></li>`).join('')}</ul>`}
+function nowTab(d, m, c){
+  const T_ = d.tracking || {}, po = T_.pending_orders || [], hs = T_.holdings || [], wl = T_.watchlist || [], nm = T_.near_misses || [];
+  const sells = hs.filter(h => h.pending_sell && !po.some(o => o.code === h.code));
+  const cash = m.metrics.cash_pct;
+  const planned = po.length + sells.length ? [...po.map(o => ({side: o.side, code: o.code, name: o.name, why: o.summary})), ...sells.map(h => ({side: 'sell', code: h.code, name: h.name, why: 'Broke a rule at tonight’s check.'}))]
+    .map(o => `<div class="item" style="cursor:default"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span><span class="d" style="display:block">${esc(o.why)}</span><span class="chips">${chip.planned(c.nextOpen)}</span></span></div>`).join('')
+    : `<div style="padding:2px 16px 14px" class="small"><p style="margin:0">Nothing planned for the ${fd(c.nextOpen)} open. All ${hs.length} holdings still pass their sell rules. Next ${T('review', 'full review')} in <b>${T_.next_review_in_days ?? '–'} trading day${T_.next_review_in_days === 1 ? '' : 's'}</b>.</p></div>`;
+  return `<div class="card tight" style="margin-top:14px"><h3>Planned for the next open <span class="grow"></span><span class="tiny muted">${T('nextOpen', 'How timing works')}</span></h3>${planned}</div>
+   <div class="card tight"><h3>Holding ${hs.length} stocks <span class="grow"></span><span class="tiny muted">${upct(cash)} ${T('cash', 'in cash')}</span></h3>
+   <div class="tiny muted" style="padding:0 16px 8px">${T('mood', 'Market mood')} at last check (${fd(T_.date)}): ${esc(T_.regime || '–')}</div>
+   ${hs.sort((a, b) => b.value - a.value).map(h => {const room = h.stop && h.last ? h.last / h.stop - 1 : null;
+     return `<details class="x"><summary><span class="code">${esc(h.code)}</span><span class="main grow"><span class="t">${esc(h.name)}</span><span class="d" style="display:block">${money(h.value)} · held since ${esc(fd(h.entry_date, {day: 'numeric', month: 'short'}))}</span>
+       <span class="chips">${h.pending_sell ? '<span class="chip sell">Selling at next open</span>' : h.still_qualifies === false ? '<span class="chip warn">No longer passes all checks</span>' : ''}${room != null && room < 0.03 ? '<span class="chip warn">Near its safety sell price</span>' : ''}</span></span>
+       <span class="r ${cls(h.pnl_pct)}">${pct(h.pnl_pct)}</span>${icon.chev}</summary>
+       <div class="body"><p><b>${T('reason')}:</b> ${esc(h.thesis)}</p>
+       <p class="small muted">Bought at ${price(h.avg_price)} · last close ${price(h.last)} · ${T('safetySell')} ${price(h.stop)}${room != null ? ` (${upct(room, 1)} below today’s close)` : ''}.</p>
+       <b class="small">Checks at last close</b>${checksList(h.checks)}${linksList(h.links)}</div></details>`}).join('') || '<div class="empty">All in cash.</div>'}</div>
+   <div class="card tight"><h3>${T('watching', 'Ready to buy')} <span class="grow"></span><span class="tiny muted">first in line at the next review</span></h3>
+     ${wl.slice(0, 5).map(w => `<details class="x"><summary><span class="code">${esc(w.code)}</span><span class="main grow"><span class="t">${esc(w.name)}</span><span class="d" style="display:block">Ranked #${w.rank}${/waiting for a slot/i.test(w.status || '') ? '' : ' · ' + esc(w.status)}</span></span>${icon.chev}</summary><div class="body">${checksList(w.checks)}${linksList(w.links)}</div></details>`).join('') || '<div class="empty">Nothing passes every check right now.</div>'}
+     ${wl.length > 5 ? `<div class="tiny muted" style="padding:8px 16px 12px">${wl.length - 5} more also pass every check.</div>` : ''}</div>
+   <div class="card tight"><h3>${T('almost', 'Almost qualifies')}</h3>${nm.slice(0, 6).map(n => `<div class="item" style="cursor:default"><span class="code">${esc(n.code)}</span><span class="main"><span class="t">${esc(n.name)}</span><span class="d" style="display:block">Fails: ${esc(n.missing)} (${esc(n.value)})</span></span></div>`).join('') || '<div class="empty">None.</div>'}</div>`;
+}
+function tradesTab(d){
+  const f = UI.txf, tx = [...d.txns].reverse().filter(t => f === 'all' || t.side === f || t.phase === f);
+  const shown = tx.slice(0, UI.txn);let lastMonth = '', h = '';
+  for(const t of shown){const mo = fd(t.date, {month: 'long', year: 'numeric'});if(mo !== lastMonth){h += `<div class="monthhead">${esc(mo)}</div>`;lastMonth = mo}h += txItem(d, t, false)}
+  const closed = d.txns.filter(t => t.pnl != null), wins = closed.filter(t => t.pnl > 0).length;
+  return `<p class="small muted" style="margin:14px 0 8px">${d.txns.length} trades. Of ${closed.length} finished, ${wins} made money (${closed.length ? upct(wins / closed.length) : '–'}). Costs paid: ${money(d.metrics.fees)}.</p>
+   <div class="seg small">${[['all', 'All'], ['buy', 'Buys'], ['sell', 'Sells'], ['live', 'Live only']].map(([k, l]) => `<button class="${k === f ? 'on' : ''}" data-fn="setTx" data-arg="${k}">${l}</button>`).join('')}</div>
+   <div class="card tight">${h || `<div class="empty">${f === 'live' ? '<b>No live trades yet</b>They’ll appear here from the first open of the live test.' : 'No trades.'}</div>`}
+   ${tx.length > shown.length ? `<div style="padding:12px 16px"><button class="btn full" data-fn="more">Show ${Math.min(60, tx.length - shown.length)} more</button></div>` : ''}</div>`;
+}
+function recordTab(d){
+  const L = d.learning || {}, preds = d.predictions || [];
+  const open = preds.filter(p => p.status === 'open'), res = preds.filter(p => p.status !== 'open');
+  if((L.resolved || 0) < 10){
+    const due = open.map(p => addDays(p.made_on, 91)).sort()[0];
+    return `<div class="card empty" style="margin-top:14px"><b>Not enough evidence yet</b>${L.resolved || 0} predictions have reached their 3 months; ${open.length} are still running.${due ? ` The next one is due around ${fd(due)}.` : ''} A track record needs at least 10 to mean anything.</div>`;
+  }
+  const right = Math.round(L.hit_rate * L.resolved);
+  const dots = [...res.slice(-80).map(p => `<i class="${p.correct ? 'r' : 'w'}"></i>`), ...open.slice(0, 40).map(() => '<i class="o"></i>')].join('');
+  const cal = (L.calibration || []).filter(b => b.n >= 5);
+  const calTxt = cal.map(b => {const gap = b.actual - b.expected;return `<li>When it said <b>${esc(b.range.replace('%-', '–'))} sure</b>, it was right <b>${upct(b.actual)}</b> of the time (${b.n} calls). ${gap < -0.08 ? '<span class="chip warn">Overconfident</span>' : gap > 0.08 ? '<span class="chip live">Too modest</span>' : '<span class="chip buy">About right</span>'}</li>`}).join('');
+  const causes = L.mistake_causes || [], cmax = Math.max(1, ...causes.map(c => c.n));
+  const moods = (L.by_regime || []).filter(r => r.n >= 5).sort((a, b) => b.avg_excess - a.avg_excess);
+  return `<div class="card" style="margin-top:14px"><h3>Scorecard</h3>
+     <div class="big">Right ${right} of ${L.resolved}</div><p class="small muted">Each buy predicted “beats the index fund over 3 months”. ${T('rightCalls', 'What counts as right')}</p>
+     <div class="dots">${dots}</div><div class="legend"><span><i style="background:var(--good)"></i>Right</span><span><i style="background:var(--bad);opacity:.55"></i>Wrong</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--faint)"></i>Still running (${open.length})</span></div>
+     <hr><p class="small" style="margin:0">On average, the stocks it bought did <b class="${cls(L.avg_excess)}">${pts(L.avg_excess)}</b> against the index fund over their 3 months.</p></div>
+   ${calTxt ? `<div class="card"><h3>${T('honest')}</h3><ul class="small" style="padding-left:18px;margin:0">${calTxt}</ul></div>` : ''}
+   ${causes.length ? `<div class="card"><h3>Why it was wrong</h3>${causes.map(c => `<div style="margin:8px 0"><div class="row between small"><span>${esc(c.cause)}</span><b>${c.n}</b></div><div class="bar" style="margin-top:4px"><i style="left:0;width:${c.n / cmax * 100}%;background:var(--bad);opacity:.6"></i></div></div>`).join('')}</div>` : ''}
+   ${moods.length > 1 ? `<div class="card"><h3>When it works</h3><p class="small" style="margin:0">Best when the ${T('mood', 'market mood')} was <b>${esc(moods[0].regime.toLowerCase())}</b> (${pts(moods[0].avg_excess)} on average, ${moods[0].n} calls). Worst when it was <b>${esc(moods.at(-1).regime.toLowerCase())}</b> (${pts(moods.at(-1).avg_excess)}, ${moods.at(-1).n} calls).</p></div>` : ''}
+   ${(L.suggestions || []).length ? `<div class="card"><h3>What it would change</h3><ul class="small" style="padding-left:18px;margin:0">${L.suggestions.map(s => `<li>${esc(s)}</li>`).join('')}</ul><p class="tiny muted" style="margin:8px 0 0">Rules only change once there’s enough evidence. Until then the arena just keeps score.</p></div>` : ''}`;
+}
+function rulesTab(d, m){
+  return `<div class="card" style="margin-top:14px"><h3>Buys</h3><p class="small">${esc(d.role_info.description)}</p><p class="tiny muted" style="margin:0">Copies ${esc(d.role_info.copies)}.</p></div>
+   <div class="card"><h3>${RISK[m.profile]} risk setting</h3><ul class="small" style="padding-left:18px;margin:0">${rulesText(d.profile_info).map(x => `<li>${x}</li>`).join('')}</ul>
+   ${m.profile === 'reactive' ? `<p class="small" style="margin:10px 0 0">Also reacts during trading hours: sells on bad company news, raises cash on a market shock, and can buy a “ready to buy” stock on good news. ${T('newsTrade', 'How news trades work')}</p>` : ''}</div>
+   <div class="card"><h3>Costs</h3><p class="small" style="margin:0">$${S.brokerage} per trade, plus ${(S.slippage * 100).toFixed(1)}% worse than the quoted price on each fill (0.5% for news trades).</p></div>`;
+}
+
+/* ================= TRADE DETAIL ================= */
+async function tradeView(mid, tid){
+  const m = S.models.find(x => x.id === mid);if(!m){location.replace('#/');return}
+  const d = await model(mid), t = d.txns.find(x => x.id === decodeURIComponent(tid || ''));if(!t){location.replace('#/model/' + mid + '/trades');return}
+  const verb = t.side === 'buy' ? 'Bought' : 'Sold';
+  const pred = t.side === 'buy' ? (d.predictions || []).find(p => p.id === 'P-' + t.id) : (d.predictions || []).find(p => t.buy_id && p.id === 'P-' + t.buy_id);
+  const tl = t.intraday
+    ? `<div class="cur">${esc(fd(t.date))}<br>Decided and filled during trading${t.time ? ' at ' + esc(t.time) : ''}</div>`
+    : `<div class="past">${esc(fd(t.decided_on))}<br>Decided after the close</div><div class="cur">${esc(fd(t.date))}<br>Filled at the 10:00 open</div>`;
+  $('#app').innerHTML = `<a class="back" href="#/model/${mid}/trades">‹ ${esc(mname(m))}</a>
+   <div class="pagehead"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip ${t.side}">${verb}</span>${t.intraday ? chip.now(t.time) : chip.done(t.date)}${chip.phase(t.phase)}</div>
+     <h2 style="margin-top:8px">${verb} ${esc(t.name)} <span class="muted">(${esc(t.code)})</span></h2></div>
+   ${t.phase !== 'live' ? `<div class="banner"><div><b>Replay trade</b>Made during the practice run on the past year, not in real time. ${T('replay', 'What that means')}</div></div>` : ''}
+   <div class="card"><div class="small muted" style="margin-bottom:4px">Why, in one line</div><p class="lead">${esc(t.summary)}</p>
+     <div class="timeline" style="margin-top:16px">${tl}</div></div>
+   <div class="stats">
+     <div class="stat"><span class="k">Shares × price</span><span class="v" style="font-size:16px">${t.shares} × ${price(t.price)}</span></div>
+     <div class="stat"><span class="k">Value</span><span class="v">${money(t.value)}</span><span class="h">costs ${money(t.fees)}</span></div>
+     ${t.pnl != null ? `<div class="stat"><span class="k">Result</span><span class="v ${cls(t.pnl)}">${pct(t.pnl_pct)}</span><span class="h">${money(t.pnl)} after ${t.days_held} days</span></div><div class="stat"><span class="k">Bought</span><span class="v" style="font-size:16px">${esc(fd(t.entry_date))}</span><span class="h">at ${price(t.entry_price)}</span></div>`
+       : `<div class="stat"><span class="k">${T('mood', 'Market mood')}</span><span class="v" style="font-size:15px">${esc(t.regime || '–')}</span></div>`}
+   </div>
+   ${pred ? `<div class="card"><h3>The prediction behind it</h3><p class="small">“${esc(pred.claim)}”, made ${esc(fd(pred.made_on))}, ${T('confidence', Math.round(pred.confidence * 100) + '% sure')}.</p>
+     <p style="margin:0">${pred.status === 'open' ? `<span class="chip planned">${icon.clock}Still running · due around ${esc(fd(addDays(pred.made_on, 91)))}</span>` : `<span class="chip ${pred.correct ? 'buy' : 'sell'}">${pred.correct ? 'Came true' : 'Didn’t come true'}</span> <span class="small ${cls(pred.excess)}">${pts(pred.excess)} vs index fund</span>${pred.cause ? `<br><span class="small muted">${esc(pred.cause)}</span>` : ''}`}</p></div>` : ''}
+   ${t.checks && t.checks.length ? `<div class="card"><h3>Checks at the time</h3>${checksList(t.checks)}</div>` : ''}
+   ${(t.links || []).length ? `<div class="card"><h3>Sources at the time</h3>${linksList(t.links)}${t.phase !== 'live' ? '<p class="tiny muted" style="margin:8px 0 0">Replay trades link to a dated news search and the company page, since past announcements weren’t recorded.</p>' : ''}</div>` : ''}
+   ${foot()}`;
+}
+
+/* ================= NEWS & MARKET ================= */
+function hl(hs, imp){
+  const row = h => `<div class="item" style="cursor:default"><span class="main"><a href="${esc(safeUrl(h.url))}" target="_blank" rel="noopener noreferrer" class="t" style="font-weight:500">${esc(h.title)}</a><span class="d" style="display:block">${esc(h.time)} · ${esc(h.topic)}${h.read && h.read.reason ? ' · ' + esc(h.read.reason) : ''}</span></span>${imp(h.read ? h.read.impact : 0)}</div>`;
+  const sig = hs.filter(h => h.read && h.read.impact), quiet = hs.filter(h => !(h.read && h.read.impact));
+  if(!hs.length) return '<div class="empty" style="padding:12px">No headlines.</div>';
+  return (sig.sort((a, b) => Math.abs(b.read.impact) - Math.abs(a.read.impact)).map(row).join('') || '<div class="small muted" style="padding:4px 16px 10px">None looked likely to move the market.</div>')
+    + (quiet.length ? `<details class="x"><summary><span class="main grow small muted">${quiet.length} headline${quiet.length > 1 ? 's' : ''} with no likely effect</span>${icon.chev}</summary>${quiet.map(row).join('')}</details>` : '');
+}
+function market(){
+  const N = M.news_watch, c = clock(), r = M.rba_cash_rate;
+  const imp = x => x > 0 ? `<span class="chip buy">+${x}</span>` : x < 0 ? `<span class="chip sell">${x}</span>` : '<span class="chip">0</span>';
+  const lab = {halt: ['warn', 'Trading halt'], bad: ['sell', 'Bad news'], good: ['buy', 'Good news'], neutral: ['', 'Neutral']};
+  const nw = !N ? `<div class="card empty"><b>No news checks recorded yet</b>The news watch runs during ASX trading hours.</div>` : `
+   <div class="card"><div class="row between"><h3 style="margin:0">News watch</h3>${N.date === c.date && c.state === 'open' ? chip.now(N.checked_at) : `<span class="chip">Last checked ${esc(fd(N.date))}, ${esc(N.checked_at)}</span>`}</div>
+     <p class="small" style="margin:8px 0 0">ASX 200 ${N.date === c.date ? 'today' : 'on ' + fd(N.date)}: <b class="${cls(N.index_change)}">${N.index_change == null ? 'not trading' : pct(N.index_change)}</b>${N.prices_as_of ? ` <span class="muted">(${T('delayed', 'about 20 minutes old')}, as at ${esc(N.prices_as_of)})</span>` : ''} ${N.shock ? '<span class="chip sell">Market shock rule triggered</span>' : ''}</p>
+     <p class="tiny muted" style="margin:6px 0 0">Only the four “+ news” models act during the day. The rest read the same news at the evening review. Headlines are read by ${esc(N.reader)}.</p></div>
+   <div class="card tight"><h3>What the news models did</h3>${(N.actions || []).map(a => `<a class="item" href="#/model/${esc(a.model)}"><span class="code">${esc(a.code)}</span><span class="main"><span class="t">${esc(a.action)} ${esc(a.code)}</span><span class="d" style="display:block">${esc(a.why)}</span><span class="chips">${chip.now(a.time)}<span class="chip">${esc((S.models.find(x => x.id === a.model) && mname(S.models.find(x => x.id === a.model))) || a.model)}</span></span></span></a>`).join('') || '<div class="empty" style="padding:12px">No reactions.</div>'}</div>
+   <div class="card tight"><h3>Announcements from companies the models own or watch</h3>${(N.announcements || []).map(a => {const l = lab[a.label] || ['', a.label];return `<div class="item" style="cursor:default"><span class="code">${esc(a.code)}</span><span class="main"><a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer" class="t">${esc(a.headline)}</a>${a.reason ? `<span class="d" style="display:block">${esc(a.reason)}</span>` : ''}</span><span class="chip ${l[0]}">${esc(l[1])}</span></div>`}).join('') || '<div class="empty" style="padding:12px">None so far.</div>'}</div>
+   <div class="card tight"><h3>Market headlines <span class="grow"></span><span class="tiny muted">${T('impact')}</span></h3>${hl(N.headlines || [], imp)}</div>`;
+  $('#app').innerHTML = `<div class="pagehead"><h2>News and market</h2></div>${nw}
+   <h2>Market backdrop</h2><p class="tiny muted" style="margin-top:-6px">${T('closing', 'Closing prices')} · ${esc(fd((M.markets || [])[0]?.date || S.last_date))}</p>
+   ${r ? `<div class="card"><div class="row between"><span>RBA cash rate</span><b style="font-size:20px">${r.value}%</b></div><div class="tiny muted">${esc(r.direction)}; was ${r.previous}% before ${esc(fd(r.date))}</div></div>` : ''}
+   <div class="card tight">${(M.markets || []).map(x => `<div class="mkt"><span><b>${esc(x.name)}</b><br><span class="tiny muted">${x.above_200d == null ? '' : x.above_200d ? 'Above its long-term average' : 'Below its long-term average'}</span></span><span class="small">${Number(x.last).toLocaleString('en-AU', {maximumFractionDigits: 2})}</span><span class="${cls(x.chg_1d)}" style="font-weight:600;min-width:62px;text-align:right">${pct(x.chg_1d)}<br><span class="tiny muted" style="font-weight:400">yr ${pct(x.chg_1y, 0)}</span></span></div>`).join('')}</div>
+   ${(M.links || []).length ? `<div class="card"><h3>Official sources</h3>${linksList(M.links.map(l => ({kind: 'Source', ...l})))}</div>` : ''}${foot()}`;
+}
+
+/* ================= ABOUT ================= */
+function about(){
+  const sub = location.hash.split('/')[2];
+  $('#app').innerHTML = `<div class="pagehead"><h2>How the arena works</h2></div>
+   <div class="card"><p>${S.models.length} practice portfolios each started with ${money(S.start_cash)}. Each copies one investing <b>${T('style', 'style')}</b> at one <b>${T('risk', 'risk setting')}</b>, and every one is measured against an ${T('index', 'index fund')}.</p>
+   <p>Every evening after the market closes, each model checks its holdings and, on review days, looks for new stocks. Its trades happen at <b>10:00 the next trading day</b>, so you always see the plan before it happens. Only the “+ news” models trade during the day.</p>
+   <p style="margin:0">Results before ${esc(fdy(S.live_start))} are a ${T('replay', 'replay')} of the past year and flatter the models. From then on it’s the ${T('live', 'live test')}.</p></div>
+   <h2>The four styles</h2>${Object.entries(S.roles).map(([k, r]) => `<div class="card"><div class="row"><span class="swatch" style="background:var(--r-${k})"></span><b>${esc(r.name)}</b></div><p class="small" style="margin:6px 0 4px">${esc(r.description)}</p><div class="tiny muted">Copies ${esc(r.copies)}</div></div>`).join('')}
+   <h2>The four risk settings</h2>${S.profiles.map(p => `<div class="card"><b>${RISK[p.id]}</b> <span class="tiny muted">(${esc(p.name)} in the code)</span><ul class="small" style="padding-left:18px;margin:6px 0 0">${rulesText(p).map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}
+   <h2 id="terms">What the words mean</h2><div class="card tight">${Object.entries(G).map(([k, g]) => `<details class="x"><summary><span class="main grow"><span class="t">${esc(g.label)}</span><span class="d" style="display:block">${esc(g.was)}</span></span>${icon.chev}</summary><div class="body" style="padding-left:16px"><p class="small" style="margin:0">${esc(g.text)}</p></div></details>`).join('')}</div>
+   <h2>Honest limits</h2><div class="card small">${(S.notes || []).map(n => `<p>${esc(n)}</p>`).join('')}<p style="margin:0">Prices are free data and can be wrong or late. Check the company’s own announcements before acting on anything you see here.</p></div>
+   <div class="card"><div class="row"><div class="grow"><b class="small">Evening reminder</b><div class="tiny muted">A weekday 8pm calendar reminder to check the new plans.</div></div><button class="btn" data-fn="ics">${icon.bell}Add</button></div></div>
+   <div class="card small"><b>This is a learning tool, not financial advice.</b> No real money moves, and nothing here recommends buying or selling anything. It shows what rule-based models did and why, so you can judge the reasoning yourself.</div>${foot()}`;
+  if(sub === 'terms') setTimeout(() => $('#terms')?.scrollIntoView(), 0);
+}
+
+/* ---------- tap-to-explain sheet ---------- */
+function openSheet(k){
+  const g = G[k];if(!g) return;
+  $('#sheet').innerHTML = `<div class="sheet-bg" data-fn="close"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="grip"></div><h3 id="sh-t">${esc(g.label)}</h3><div class="alt">Also called: ${esc(g.was)}</div><p>${esc(g.text)}</p><button class="btn full" data-fn="close">Got it</button></div></div>`;
+  $('#sheet .btn').focus();
+}
+function closeSheet(){const s = $('#sheet');if(s) s.innerHTML = ''}
+
+/* ---------- calendar reminder (.ics, made in the browser) ---------- */
+function ics(){
+  const c = clock(), d = (isWeekday(c.date) ? c.date : nextTradingDay(c.date)).replace(/-/g, '');
+  const url = location.href.split('#')[0];
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ASX Model Arena//EN', 'BEGIN:VEVENT', 'UID:arena-evening@asx-arena', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+    `DTSTART;TZID=Australia/Sydney:${d}T200000`, 'DURATION:PT10M', 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 'SUMMARY:Arena: tonight’s plans are in',
+    `DESCRIPTION:See what the models plan for tomorrow's 10am open. ${url}`, 'URL:' + url, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Arena plans', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');a.href = URL.createObjectURL(new Blob([body], {type: 'text/calendar'}));a.download = 'arena-evening-reminder.ics';document.body.appendChild(a);a.click();
+  setTimeout(() => {URL.revokeObjectURL(a.href);a.remove()}, 1000);
+}
+
+/* ---------- events (no inline handlers: CSP) ---------- */
+const FN = {
+  setRisk: a => {UI.risk = a;store.set('risk', a);route(true)},
+  setWhen: a => {UI.when = a;route(true)},
+  setScope: a => {UI.scope = a;route(true)},
+  setSort: a => {UI.sort = a;route(true)},
+  setCRisk: a => {UI.crisk = a;route(true)},
+  setTx: a => {UI.txf = a;UI.txn = 60;route(true)},
+  more: () => {UI.txn += 60;route(true)},
+  pin: a => {store.set('mine', store.get('mine', null) === a ? null : a);route(true)},
+  close: (a, e) => {if(e.target.dataset.fn === 'close') closeSheet()},
+  ics,
+};
+document.addEventListener('click', e => {
+  const t = e.target.closest('.term');if(t){e.preventDefault();e.stopPropagation();openSheet(t.dataset.term);return}
+  const b = e.target.closest('[data-fn]');if(b){FN[b.dataset.fn]?.(b.dataset.arg, e);return}
+  const r = e.target.closest('[data-href]');if(r && !e.target.closest('a')) location.hash = r.dataset.href;
+});
+document.addEventListener('keydown', e => {if(e.key === 'Escape') closeSheet()});
 load();
