@@ -194,3 +194,10 @@ canvas{max-width:100%}
 .skeleton{height:120px;border-radius:var(--radius);background:linear-gradient(90deg,var(--chip),var(--card),var(--chip));background-size:200% 100%;animation:sk 1.4s infinite;margin:12px 0}
 @keyframes sk{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skeleton{animation:none}}
+/* training tables */
+.scroll{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+table.tbl th,table.tbl td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:top}
+table.tbl th:first-child,table.tbl td:first-child{text-align:left;white-space:normal}
+table.tbl th{color:var(--muted);font-weight:600;font-size:12px}
+table.tbl tr:last-child td{border-bottom:0}

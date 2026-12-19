@@ -18,7 +18,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from . import config, report
+from . import config, params as pstore, report
 from .engine import Arena, new_benchmark, new_state
 
 log = logging.getLogger("arena")
@@ -120,9 +120,14 @@ def main(argv=None):
         start_i = newer[0] if newer else None
         live_start = meta["live_start"]
 
+    if not first:
+        pstore.apply(states, dates[-1].date().isoformat())   # trained rules, logged when they change
     arena = Arena(md, live_start)
     if start_i is not None:
         arena.run(states, bench, start_i, len(dates) - 1)
+        if first:
+            # the replay uses default rules; trained rules (if any) start with live trading
+            pstore.apply(states, live_start)
         save_states(meta, states, bench)
     else:
         log.info("No new trading day since %s; refreshing the dashboard only", next(iter(states.values()))["last_date"])

@@ -109,3 +109,32 @@ def test_react_bad_news_halt_shock_and_good_news():
                                  "2026-12-22", [], heads, -0.025, 50.0, {})
     s = states["trend-reactive"]
     assert shock and s["risk_off_until"] > "2026-12-22"
+
+
+def test_training_walk_forward(tmp_path, monkeypatch):
+    import json
+    from arena import config, train, params as pstore, synthetic
+    monkeypatch.setattr(config, "SITE_DATA_DIR", tmp_path / "site")
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(pstore, "STORE", tmp_path / "data" / "params" / "current.json")
+    monkeypatch.setattr(pstore, "CHANGELOG", tmp_path / "data" / "params" / "changelog.json")
+    monkeypatch.setattr(synthetic, "make", (lambda orig: (lambda n_days=1500, **k: orig(n_stocks=40, n_days=1500)))(synthetic.make))
+    assert train.main(["--synthetic", "--adopt"]) == 0
+    r = json.loads((tmp_path / "site" / "training.json").read_text())
+    assert r["test_years"] and len(r["models"]) == 12
+    for m in r["models"]:
+        for y in m["years"]:
+            lo = int(y["train_window"].split("-")[1])
+            assert lo < y["year"], "a test year must never be inside its own training window"
+        if m["role"] == "quality":
+            assert not m["recommend"], "quality can't be trained on free data"
+
+
+def test_cash_earns_interest():
+    from arena import synthetic, config
+    from arena.engine import Arena, new_state, new_benchmark
+    md = synthetic.make(n_stocks=20, n_days=500)
+    a = Arena(md, "2099-01-01", fast=True)
+    s = {"quality-conservative": new_state("quality-conservative")}
+    a.run(s, new_benchmark(), 300, 499)
+    assert s["quality-conservative"]["interest_earned"] > 0

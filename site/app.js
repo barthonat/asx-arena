@@ -114,11 +114,11 @@ function fresh(){
 /* ---------- router ---------- */
 function route(keep){
   const h = location.hash.replace(/^#\/?/, ''), [k, a, b] = h.split('/');
-  const tab = {'': 'today', compare: 'compare', mine: 'mine', model: 'mine', trade: 'mine', market: 'market'}[k] || '';
+  const tab = {'': 'today', compare: 'compare', training: 'compare', mine: 'mine', model: 'mine', trade: 'mine', market: 'market'}[k] || '';
   document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('on', x.dataset.k === tab));
   charts.forEach(c => c.destroy());charts = [];
   closeSheet();fresh();
-  const v = {'': today, compare, mine, market, about, model: () => modelView(a, b), trade: () => tradeView(a, b)}[k] || today;
+  const v = {'': today, compare, training, mine, market, about, model: () => modelView(a, b), trade: () => tradeView(a, b)}[k] || today;
   Promise.resolve().then(v).catch(err => {$('#app').innerHTML = `<div class="card empty"><b>Something went wrong showing this page.</b>${esc(err.message)}</div>`});
   if(keep !== true) window.scrollTo(0, 0);
 }
@@ -264,6 +264,7 @@ function compare(){
   rows.sort((a, b) => key(a) - key(b));
   const empty = sc === 'live' && lv === 0;
   $('#app').innerHTML = `<div class="pagehead"><h2>Compare gain and risk</h2><p class="small muted">The best model isn’t just the one that made the most. Look at how far each fell on the way, and pick a ride you could sit through.</p></div>
+   <a class="card item" href="#/training" style="display:flex"><span class="main"><span class="t">Can any model beat the index fund?</span><span class="d" style="display:block">Each model tested on 5+ years it never trained on ›</span></span></a>
    <div class="seg">${[['live', 'Live test'], ['replay', 'Replay year']].map(([k, l]) => `<button class="${k === sc ? 'on' : ''}" data-fn="setScope" data-arg="${k}">${l}</button>`).join('')}</div>
    ${sc === 'replay' ? `<div class="banner"><div><b>Replay: the best case, not a forecast</b>A practice run on the past year, done all at once. Companies that collapsed are missing, and Quality & Value used today’s figures. ${T('replay', 'Why it flatters')}</div></div>` : ''}
    ${empty ? `<div class="card empty"><b>The live test hasn’t traded yet</b>It starts with the open on the next trading day. Live results are the fair test; give them a few months.</div>` : `
@@ -408,7 +409,51 @@ function rulesTab(d, m){
   return `<div class="card" style="margin-top:14px"><h3>Buys</h3><p class="small">${esc(d.role_info.description)}</p><p class="tiny muted" style="margin:0">Copies ${esc(d.role_info.copies)}.</p></div>
    <div class="card"><h3>${RISK[m.profile]} risk setting</h3><ul class="small" style="padding-left:18px;margin:0">${rulesText(d.profile_info).map(x => `<li>${x}</li>`).join('')}</ul>
    ${m.profile === 'reactive' ? `<p class="small" style="margin:10px 0 0">Also reacts during trading hours: sells on bad company news, raises cash on a market shock, and can buy a “ready to buy” stock on good news. ${T('newsTrade', 'How news trades work')}</p>` : ''}</div>
-   <div class="card"><h3>Costs</h3><p class="small" style="margin:0">$${S.brokerage} per trade, plus ${(S.slippage * 100).toFixed(1)}% worse than the quoted price on each fill (0.5% for news trades).</p></div>`;
+   <div class="card"><h3>Current settings <span class="chip">${esc(d.params_version === 'default' ? 'Default rules' : 'Trained ' + fd(d.params_version))}</span></h3>
+     <ul class="small" style="padding-left:18px;margin:0">${(d.rules || []).map(r => `<li>${esc(r.label)}: <b>${esc(fmtRule(r.key, r.value))}</b>${r.value !== r.default ? ` <span class="chip live">changed from ${esc(fmtRule(r.key, r.default))}</span>` : ''}</li>`).join('')}</ul>
+     ${(d.rules_log || []).length ? `<p class="tiny muted" style="margin:10px 0 0">Rule changes: ${d.rules_log.map(x => `${esc(fd(x.date))} (${esc(x.from)} → ${esc(x.to)})`).join('; ')}. <a href="#/training">Why</a></p>` : `<p class="tiny muted" style="margin:10px 0 0">Rules can change once a quarter, only if training shows a clear improvement on years the model never saw. <a href="#/training">See training results</a></p>`}</div>
+   <div class="card"><h3>Costs and interest so far</h3><p class="small" style="margin:0">Brokerage <b>${money(d.fees_paid)}</b> ($${S.brokerage} a trade) · price slippage <b>${money(d.slippage_paid || 0)}</b> (${(S.slippage * 100).toFixed(1)}% a fill; 0.5% for news trades) · total <b>${upct(((d.fees_paid || 0) + (d.slippage_paid || 0)) / S.start_cash, 1)}</b> of the starting $10,000.</p>
+     <p class="small" style="margin:8px 0 0">Interest earned on cash: <b class="pos">${money(d.interest_earned || 0)}</b>, at the RBA cash rate.</p></div>`;
+}
+function fmtRule(k, v){
+  if(typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if(['mom_top', 'near_high', 'roe_min', 'jump', 'pe_rel_max', 'conv_min'].includes(k)) return Math.round(v * 100) + '%';
+  if(['stop_mult', 'review_mult', 'vol_mult', 'de_max', 'pe_exit'].includes(k)) return v + '×';
+  return String(v);
+}
+
+/* ================= TRAINING ================= */
+async function training(){
+  let R;
+  try{R = await getJSON('data/training.json')}catch(e){
+    $('#app').innerHTML = `<a class="back" href="#/compare">‹ Compare</a><div class="card empty"><b>No training results yet</b>Training runs every Saturday morning. Check back after the first run.</div>${foot()}`;return}
+  const tested = R.models.filter(x => x.years.length);
+  const yrs = R.test_years.length ? `${R.test_years[0]}–${R.test_years.at(-1)}` : '';
+  const beatIdx = tested.filter(x => x.totals.trained > x.totals.index).length;
+  const beatDef = tested.filter(x => x.totals.trained > x.totals.default).length;
+  const yr = (y, part) => esc(y + (part ? ' to date' : ''));
+  const card = x => {
+    const mm = S.models.find(q => q.id === x.id) || {role: x.role, profile: x.profile};
+    const t = x.totals;
+    const won = t.trained > t.index;
+    return `<details class="card"><summary class="row between" style="cursor:pointer;list-style:none"><span><b>${esc(mname(mm))}</b><br><span class="tiny muted">Beat the index in ${x.trained_beat_index_years} of ${x.test_years} years${x.recommend ? ' · rule change recommended' : ''}</span></span><span style="text-align:right"><b class="${won ? 'pos' : 'neg'}">${pct(t.trained)}</b><br><span class="tiny muted">index ${pct(t.index)}</span></span></summary>
+      <div class="scroll"><table class="tbl"><tr><th>Year</th><th>Index fund</th><th>Default rules</th><th>Trained</th></tr>
+      ${x.years.map(r => `<tr><td>${yr(r.year, r.partial)}<div class="tiny muted">${esc(r.chosen)}</div></td><td class="${cls(r.index)}">${pct(r.index)}</td><td class="${cls(r.default)}">${pct(r.default)}</td><td class="${cls(r.trained)}"><b>${pct(r.trained)}</b></td></tr>`).join('')}
+      <tr><td><b>All test years</b></td><td class="${cls(t.index)}"><b>${pct(t.index)}</b></td><td class="${cls(t.default)}"><b>${pct(t.default)}</b></td><td class="${cls(t.trained)}"><b>${pct(t.trained)}</b></td></tr></table></div>
+      <p class="small" style="margin:10px 0 0">Trained rules beat the index fund in <b>${x.trained_beat_index_years} of ${x.test_years}</b> test years. ${esc(x.verdict)}</p>
+      <p class="tiny muted" style="margin:6px 0 0">Now using: ${esc(x.current.label)}. Best over the last 3 years: ${esc(x.best.label)}.</p></details>`;
+  };
+  $('#app').innerHTML = `<a class="back" href="#/compare">‹ Compare</a>
+   <div class="pagehead"><h2>Can any model beat the index fund?</h2>
+   <p class="small muted">Each test year is scored using only rules picked from the ${R.train_years} years before it, so the model never sees the year it's tested on. That's the honest way to check whether tuning helps, rather than just memorising the past.</p></div>
+   ${R.data_source !== 'live' ? '<div class="banner"><div><b>Test data</b>These results come from a fake market.</div></div>' : ''}
+   <div class="card"><div class="big">${beatIdx} of ${tested.length}</div><p class="small" style="margin:4px 0 0">models beat the index fund over all test years (${yr(yrs)}) after costs, using trained rules. Training beat the default rules for ${beatDef} of ${tested.length}.</p>
+   <p class="tiny muted" style="margin:8px 0 0">Data ${esc(fd(R.data_from))} to ${esc(fd(R.data_to))} · updated ${esc(fd(R.generated_at.slice(0, 10)))} · rules only change in Jan, Apr, Jul and Oct, and only with clear evidence.</p></div>
+   <div class="banner"><div><b>Why these results are still flattered</b>${R.caveats.map(c => esc(c)).join(' ')}</div></div>
+   ${(R.changelog || []).length ? `<div class="card"><h3>Rule changes so far</h3><ul class="small" style="padding-left:18px;margin:0">${R.changelog.slice(-12).reverse().map(c => `<li><b>${esc(fd(c.date))}</b> · ${esc(mname(S.models.find(q => q.id === c.model) || {role: c.model.split('-')[0], profile: c.model.split('-')[1]}))}: ${esc(c.reason)}</li>`).join('')}</ul></div>` : ''}
+   <h3 style="margin:18px 0 6px">Each model, all test years after costs <span class="tiny muted">(tap for year by year)</span></h3>
+   ${tested.sort((a, b) => (b.totals.trained - b.totals.index) - (a.totals.trained - a.totals.index)).map(card).join('')}
+   ${foot()}`;
 }
 
 /* ================= TRADE DETAIL ================= */

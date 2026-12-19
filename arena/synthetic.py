@@ -72,5 +72,6 @@ def make(n_stocks=80, n_days=820, seed=7, end="2026-12-18"):
                                         "above_200d": bool(bench.iloc[-1] > bench.tail(200).mean())}],
                            "rba_cash_rate": {"value": 4.85, "date": "2026-12-09", "previous": 4.60, "direction": "rising"},
                            "links": [{"title": "RBA media releases", "url": "https://www.rba.gov.au/media-releases/"}]},
-                    source="synthetic", fundamentals_asof=dates[-1].date().isoformat())
+                    source="synthetic", fundamentals_asof=dates[-1].date().isoformat(),
+                    cash_rate=pd.Series([3.85, 4.10, 4.35], index=[dates[0], dates[len(dates) // 2], dates[-200]]))
     return md

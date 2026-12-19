@@ -228,36 +228,45 @@ def fetch_asic_day(d: date):
     return None
 
 
-def update_shorts(trading_dates, backfill_weekly_days=0):
-    """Keep data/history/shorts.csv up to date. Returns DataFrame date x ticker (%)."""
-    path = config.HISTORY_DIR / "shorts.csv"
-    hist = pd.read_csv(path, parse_dates=["date"]) if path.exists() else pd.DataFrame(columns=["date", "ticker", "pct"])
+def update_shorts(trading_dates, backfill_weekly_days=0, keep=None, max_fetch=600):
+    """Keep data/history/shorts.csv.gz up to date. Returns DataFrame date x ticker (%).
+    backfill_weekly_days: also fetch one file a week over that many past trading days."""
+    path = config.HISTORY_DIR / "shorts.csv.gz"
+    old_path = config.HISTORY_DIR / "shorts.csv"
+    if path.exists():
+        hist = pd.read_csv(path, parse_dates=["date"])
+    elif old_path.exists():
+        hist = pd.read_csv(old_path, parse_dates=["date"])
+    else:
+        hist = pd.DataFrame(columns=["date", "ticker", "pct"])
     have = set(pd.to_datetime(hist["date"]).dt.date) if len(hist) else set()
-    wanted = []
     tds = [pd.Timestamp(x).date() for x in trading_dates]
-    # recent days (positions are published about 4 trading days late)
-    wanted += [d for d in tds[-15:] if d not in have]
-    # sparse weekly backfill for the replay period
+    wanted = [d for d in tds[-15:] if d not in have]          # recent days (published ~4 days late)
     if backfill_weekly_days:
         wanted += [d for d in tds[-backfill_weekly_days::5] if d not in have]
-    new_rows = []
-    misses = 0
-    for d in sorted(set(wanted)):
-        s = fetch_asic_day(d)
-        if s is None:
+    wanted = sorted(set(wanted))[-max_fetch:]
+    new_rows, misses = [], 0
+    for d in wanted:
+        sr = fetch_asic_day(d)
+        if sr is None:
             misses += 1
             if misses > 12 and not new_rows:
                 log.warning("ASIC short data unavailable; positioning models use price data only")
                 break
             continue
-        new_rows.append(pd.DataFrame({"date": pd.Timestamp(d), "ticker": s.index, "pct": s.values}))
-        time.sleep(0.3)
+        if keep is not None:
+            sr = sr[sr.index.isin(keep)]
+        new_rows.append(pd.DataFrame({"date": pd.Timestamp(d), "ticker": sr.index, "pct": sr.values}))
+        time.sleep(0.25)
     if new_rows:
         hist = pd.concat([hist] + new_rows, ignore_index=True)
         hist["date"] = pd.to_datetime(hist["date"])
-        hist = hist.drop_duplicates(["date", "ticker"], keep="last")
+        hist = hist.drop_duplicates(["date", "ticker"], keep="last").sort_values(["date", "ticker"])
         path.parent.mkdir(parents=True, exist_ok=True)
-        hist.to_csv(path, index=False)
+        hist.to_csv(path, index=False, compression="gzip")
+        if old_path.exists():
+            old_path.unlink()
+        log.info("ASIC short data: %d new days (%d dates stored)", len(new_rows), hist["date"].nunique())
     if not len(hist):
         return pd.DataFrame()
     hist["date"] = pd.to_datetime(hist["date"])
@@ -439,6 +448,47 @@ def fetch_rba_cash_rate():
         return None
 
 
+def fetch_cash_rate_history():
+    """RBA cash rate target history as a Series (% a year), saved to data/history."""
+    path = config.HISTORY_DIR / "cash_rate.csv"
+    import csv
+    rows = {}
+    for url in ("https://www.rba.gov.au/statistics/tables/csv/f1.1-data.csv",
+                "https://www.rba.gov.au/statistics/tables/csv/f1-data.csv"):
+        r = _get(url, retries=1)
+        if r is None:
+            continue
+        raw = r.content
+        text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8-sig", errors="replace")
+        lines = list(csv.reader(io.StringIO(text)))
+        title = next((l for l in lines if l and l[0].strip().lower() == "title"), None)
+        if not title:
+            continue
+        col = next((k for k, c in enumerate(title) if "cash rate target" in c.lower()), None)
+        if col is None:
+            continue
+        for l in lines:
+            if len(l) > col and l[col].strip():
+                for fmt in ("%d-%b-%Y", "%d/%m/%Y", "%Y-%m-%d"):
+                    try:
+                        rows[datetime.strptime(l[0].strip(), fmt).date()] = float(l[col])
+                        break
+                    except ValueError:
+                        continue
+    if rows:
+        sr = pd.Series(rows).sort_index()
+        sr.index = pd.to_datetime(sr.index)
+        sr = sr[sr != sr.shift()]                  # keep change points only
+        path.parent.mkdir(parents=True, exist_ok=True)
+        sr.rename("cash_rate").to_csv(path, index_label="date")
+        return sr
+    if path.exists():
+        d = pd.read_csv(path, parse_dates=["date"]).set_index("date")["cash_rate"]
+        return d
+    log.warning("No RBA cash rate history; cash earns no interest this run")
+    return pd.Series(dtype=float)
+
+
 def fetch_macro():
     import yfinance as yf
     _yf_cache(yf)
@@ -466,12 +516,13 @@ def fetch_macro():
 # ----------------------------------------------------------------------------
 # assemble
 # ----------------------------------------------------------------------------
-def build_market_data(first_run: bool) -> MarketData:
+def build_market_data(first_run: bool, period="3y", shorts_backfill_days=None,
+                      with_announcements=True, with_macro=True) -> MarketData:
     uni = fetch_universe()
     tickers = [c + ".AX" for c in uni.code]
     names = {c + ".AX": n for c, n in zip(uni.code, uni.name)}
-    log.info("Downloading prices for %d stocks", len(tickers))
-    px = fetch_prices(tickers + [config.BENCHMARK, config.INDEX])
+    log.info("Downloading %s of prices for %d stocks", period, len(tickers))
+    px = fetch_prices(tickers + [config.BENCHMARK, config.INDEX], period=period)
     close = px["close"]
     good = [t for t in tickers if t in close.columns and close[t].notna().sum() > 60]
     record_close_history(close[good])
@@ -484,9 +535,12 @@ def build_market_data(first_run: bool) -> MarketData:
         if f.get("longName"):
             names[t] = f["longName"]
 
-    shorts = update_shorts(close.index, backfill_weekly_days=config.REPLAY_DAYS + 30 if first_run else 0)
-    ann = fetch_announcements([t[:-3] for t in good])
-    macro = fetch_macro()
+    if shorts_backfill_days is None:
+        shorts_backfill_days = config.REPLAY_DAYS + 30 if first_run else 0
+    shorts = update_shorts(close.index, backfill_weekly_days=shorts_backfill_days, keep=set(good))
+    ann = fetch_announcements([t[:-3] for t in good]) if with_announcements else _read_json(config.HISTORY_DIR / "announcements.json", {})
+    macro = fetch_macro() if with_macro else {}
+    cash_rate = fetch_cash_rate_history()
 
     md = MarketData(
         open=px["open"][good], close=close[good], high=px["high"][good], low=px["low"][good],
@@ -496,7 +550,7 @@ def build_market_data(first_run: bool) -> MarketData:
         names=names, sectors=sectors,
         fundamentals={k: v for k, v in fund.items() if not k.startswith("_")},
         shorts=shorts, announcements=ann, news={}, macro=macro, source="live",
-        fundamentals_asof=fund.get("_asof", ""),
+        fundamentals_asof=fund.get("_asof", ""), cash_rate=cash_rate,
     )
     return md
 

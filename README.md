@@ -44,6 +44,14 @@ Intraday fills use Yahoo's ~20-minute-delayed price plus 0.5% slippage. Headline
 
 The first run replays the previous year (labelled **replay**) so there are results straight away. Everything after that is **live** paper trading.
 
+## Training: can a model beat the index fund?
+
+`arena/train.py` runs every Saturday. It downloads about 10 years of prices and ASIC short data, then simulates 24 variations of each model's rules (stop distance, review frequency and two role-specific thresholds). For each test year it picks the variation that did best over the 3 years **before** that year and records how it did in the year itself, which it never saw. The Training page compares those out-of-sample results with the default rules and the index fund, year by year, after costs.
+
+Live rules only change in January, April, July and October, and only when the new setting beats the current one by a clear margin over the last 3 years **and** re-tuning has helped that model on unseen years. Quality & Value is not trained, because free data only has today's company figures. Every change is logged in `data/params/changelog.json` and shown on the model's Rules tab.
+
+Cash earns interest at the RBA cash rate. To cut needless trading, a holding is only sold at a review after failing two reviews in a row, and never within 10 trading days of buying (stops and broken theses still sell straight away).
+
 See SECURITY.md for how the project is protected.
 
 ## Known limitations of free data

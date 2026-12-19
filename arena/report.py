@@ -64,7 +64,11 @@ def model_metrics(s, bench_eq: pd.Series, live_start):
         "win_rate": len(wins) / len(sells) if sells else None,
         "avg_win": float(np.mean([t["pnl_pct"] for t in wins])) if wins else None,
         "avg_loss": float(np.mean([t["pnl_pct"] for t in losses])) if losses else None,
-        "fees": round(s["fees_paid"], 2), "cash_pct": float(s["cash"] / eq.iloc[-1]) if len(eq) else 1.0,
+        "fees": round(s["fees_paid"], 2), "slippage": round(s.get("slippage_paid", 0.0), 2),
+        "interest": round(s.get("interest_earned", 0.0), 2),
+        "costs": round(s["fees_paid"] + s.get("slippage_paid", 0.0), 2),
+        "costs_pct": (s["fees_paid"] + s.get("slippage_paid", 0.0)) / config.START_CASH,
+        "cash_pct": float(s["cash"] / eq.iloc[-1]) if len(eq) else 1.0,
         "invested": round(float(invested), 2), "holdings": len(s["positions"]),
     }
 
@@ -132,8 +136,14 @@ def build_site(states, bench, live_start, md, out_dir=None, notes=None):
         models.append({"id": mid, "role": s["role"], "role_name": config.ROLES[s["role"]]["name"],
                        "profile": s["profile"], "profile_name": prof.name, "metrics": m,
                        "hit_rate": lr["hit_rate"], "resolved": lr["resolved"],
+                       "params_version": s.get("params_version", "default"),
                        "equity": [[e[0], e[1]] for e in eq]})
-        detail = {k: s[k] for k in ("id", "role", "profile", "cash", "txns", "reviews", "skipped", "tracking", "fees_paid")}
+        detail = {k: s.get(k) for k in ("id", "role", "profile", "cash", "txns", "reviews", "skipped", "tracking", "fees_paid",
+                                         "slippage_paid", "interest_earned", "params_version", "rules_log")}
+        from . import signals, params as pstore
+        detail["rules"] = [{"key": k, "label": pstore.LABELS.get(k, k), "value": v,
+                            "default": signals.params_for(s["role"]).get(k)}
+                           for k, v in signals.params_for(s["role"], s.get("params")).items()]
         detail["predictions"] = s["predictions"][-400:]
         detail["metrics"] = m
         detail["learning"] = lr

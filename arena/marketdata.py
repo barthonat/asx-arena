@@ -22,6 +22,15 @@ class MarketData:
     macro: dict = field(default_factory=dict)
     source: str = "live"          # "live" or "synthetic"
     fundamentals_asof: str = ""
+    cash_rate: pd.Series = None   # RBA cash rate target, % a year, by date
+
+    def cash_rate_on(self, day):
+        """RBA cash rate (% a year) in force on a date; 0 if unknown."""
+        cr = self.cash_rate
+        if cr is None or not len(cr):
+            return 0.0
+        pos = cr.index.searchsorted(pd.Timestamp(day), side="right") - 1
+        return float(cr.iloc[pos]) if pos >= 0 else 0.0
 
     @property
     def dates(self):
