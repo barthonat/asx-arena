@@ -126,6 +126,7 @@ def main(argv=None):
         save_states(meta, states, bench)
     else:
         log.info("No new trading day since %s; refreshing the dashboard only", next(iter(states.values()))["last_date"])
+        save_states(meta, states, bench)   # keeps any newly added models
 
     if md.source == "live":
         from . import data
