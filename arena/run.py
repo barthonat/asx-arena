@@ -1,0 +1,124 @@
+"""Daily entry point.
+
+    python -m arena.run              # normal daily run (fetch data, trade, rebuild dashboard)
+    python -m arena.run --synthetic  # offline test with a fake market
+    python -m arena.run --reset      # wipe saved state and start a fresh replay
+
+The first run replays the past year (marked "replay"), then every later run
+trades the new trading days since the last run (marked "live").
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import shutil
+import sys
+from datetime import date, timedelta
+
+import pandas as pd
+
+from . import config, report
+from .engine import Arena, new_benchmark, new_state
+
+log = logging.getLogger("arena")
+
+
+def load_states():
+    meta_p = config.STATE_DIR / "meta.json"
+    if not meta_p.exists():
+        return None, None, None
+    meta = json.loads(meta_p.read_text())
+    states = {mid: json.loads((config.STATE_DIR / f"{mid}.json").read_text()) for mid in config.MODEL_IDS
+              if (config.STATE_DIR / f"{mid}.json").exists()}
+    bench = json.loads((config.STATE_DIR / "benchmark.json").read_text())
+    return meta, states, bench
+
+
+def save_states(meta, states, bench):
+    config.STATE_DIR.mkdir(parents=True, exist_ok=True)
+    for mid, s in states.items():
+        (config.STATE_DIR / f"{mid}.json").write_text(json.dumps(s, default=str))
+    (config.STATE_DIR / "benchmark.json").write_text(json.dumps(bench))
+    (config.STATE_DIR / "meta.json").write_text(json.dumps(meta, indent=1))
+
+
+def watched_tickers(states):
+    out = set()
+    for s in (states or {}).values():
+        out |= set(s.get("positions", {}))
+        for w in s.get("tracking", {}).get("watchlist", []):
+            out.add(w["code"] + ".AX")
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--synthetic", action="store_true")
+    ap.add_argument("--reset", action="store_true")
+    ap.add_argument("--synthetic-days", type=int, default=820)
+    args = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+    if args.reset and config.STATE_DIR.exists():
+        shutil.rmtree(config.STATE_DIR)
+    meta, states, bench = load_states()
+    first = meta is None
+
+    if args.synthetic:
+        from . import synthetic
+        md = synthetic.make(n_days=args.synthetic_days)
+    else:
+        from . import data
+        try:
+            md = data.build_market_data(first_run=first)
+        except Exception as e:
+            log.error("Data download failed, nothing changed: %s", e)
+            return 1
+        if not first:
+            try:
+                data.attach_news(md, watched_tickers(states))
+            except Exception as e:
+                log.warning("News fetch failed: %s", e)
+
+    dates = md.dates
+    notes = []
+    if first:
+        start_i = max(len(dates) - config.REPLAY_DAYS, config.MIN_HISTORY)
+        live_start = (dates[-1] + timedelta(days=1)).date().isoformat()
+        meta = {"live_start": live_start, "replay_start": dates[start_i].date().isoformat(),
+                "created": date.today().isoformat(), "source": md.source}
+        states = {mid: new_state(mid) for mid in config.MODEL_IDS}
+        bench = new_benchmark()
+        log.info("First run: replaying %s to %s; live trading starts %s",
+                 dates[start_i].date(), dates[-1].date(), live_start)
+    else:
+        last = pd.Timestamp(next(iter(states.values()))["last_date"])
+        newer = [i for i, d in enumerate(dates) if d > last]
+        start_i = newer[0] if newer else None
+        live_start = meta["live_start"]
+
+    arena = Arena(md, live_start)
+    if start_i is not None:
+        arena.run(states, bench, start_i, len(dates) - 1)
+        save_states(meta, states, bench)
+    else:
+        log.info("No new trading day since %s; refreshing the dashboard only", next(iter(states.values()))["last_date"])
+
+    if md.source == "live":
+        from . import data
+        data.save_snapshot(md, dates[-1].date().isoformat())
+    if md.source == "synthetic":
+        notes.append("SYNTHETIC TEST DATA: these numbers come from a fake market and mean nothing.")
+    if md.fundamentals_asof:
+        notes.append(f"Quality & Value uses company fundamentals as at {md.fundamentals_asof}. In the replay period this "
+                     "is look-ahead (the model knows later figures), so its replay results are optimistic.")
+    notes.append("Replay results use today's ASX 200 members, so companies that collapsed and left the index are missing "
+                 "(survivorship bias). Treat replay as optimistic; only live results are a fair test.")
+    report.build_site(states, bench, meta["live_start"], md, notes=notes)
+    log.info("Dashboard data written to %s", config.SITE_DATA_DIR)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

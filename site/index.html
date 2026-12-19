@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASX Model Arena</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#f7f6f3;--card:#fff;--ink:#1d1d1b;--muted:#6b6a65;--line:#e4e2dc;--accent:#2f5d8a;--good:#1f7a4d;--bad:#b3362f;--warn:#a86b00;--chip:#efede7;--bench:#7a7870}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#ecebe6;--muted:#a19f97;--line:#33322f;--accent:#7aa7d6;--good:#5fbf8a;--bad:#e3766e;--warn:#e0a640;--chip:#2a2a27;--bench:#a8a69d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}header{padding:16px 18px 8px;max-width:1100px;margin:0 auto}
+h1{font-size:20px;margin:0}h2{font-size:17px;margin:22px 0 8px}h3{font-size:15px;margin:16px 0 6px}
+.sub{color:var(--muted);font-size:13px}
+nav{display:flex;gap:6px;flex-wrap:wrap;max-width:1100px;margin:8px auto 0;padding:0 18px}
+nav a{padding:6px 12px;border-radius:999px;background:var(--chip);color:var(--ink);text-decoration:none;font-size:14px}
+nav a.on{background:var(--accent);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:6px 18px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:var(--card);margin:8px 0;font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:150px}
+@media (max-width:600px){main,header,nav{padding-left:12px;padding-right:12px}.grid{font-size:12px;gap:4px}.cellv{font-size:13px}.grid div{padding:8px 2px}body{font-size:14px}}th{color:var(--muted);font-weight:600;font-size:12px;cursor:pointer}
+tr.click{cursor:pointer}tr.click:hover{background:var(--chip)}tr.bench td{color:var(--bench);font-style:italic}
+.scroll{overflow-x:auto}.pos{color:var(--good)}.neg{color:var(--bad)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.pills button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer}
+.pills button.on{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:minmax(72px,120px) repeat(3,minmax(0,1fr));gap:6px;font-size:13px}.grid div{padding:10px 6px;border-radius:8px;text-align:center}
+.grid .h{color:var(--muted);font-weight:600;background:none}.cellv{font-weight:700;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.stat{background:var(--chip);border-radius:8px;padding:8px 10px}.stat b{display:block;font-size:17px}.stat span{font-size:12px;color:var(--muted)}
+details{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:var(--card)}summary{padding:9px 11px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+details .body{padding:0 12px 10px}.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--chip);color:var(--muted);margin-right:4px}
+.tag.buy{background:#dbeadf;color:#1f5e3c}.tag.sell{background:#f3dcd9;color:#8c2a24}.tag.live{background:#d9e4f2;color:#24486c}
+@media (prefers-color-scheme:dark){.tag.buy{background:#1f3a2a;color:#8fd3ab}.tag.sell{background:#40211e;color:#f0a39c}.tag.live{background:#1f2f42;color:#9cc2ea}}
+ul.checks{list-style:none;padding:0;margin:6px 0}ul.checks li{padding:4px 0;border-bottom:1px dashed var(--line);font-size:13.5px}ul.checks .why{color:var(--muted);font-size:12.5px;display:block}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}.na{color:var(--muted);font-weight:700}
+ul.links{padding-left:18px;margin:6px 0;font-size:13.5px}.muted{color:var(--muted)}canvas{max-width:100%}
+.row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}select{font-size:14px;padding:4px;border-radius:6px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header><h1>ASX Model Arena</h1><div class="sub" id="meta">Loading…</div></header>
+<nav id="nav"><a href="#/" data-k="">Leaderboard</a><a href="#/chart" data-k="chart">Performance chart</a><a href="#/market" data-k="market">Market</a><a href="#/learning" data-k="learning">Learning</a><a href="#/about" data-k="about">How it works</a></nav>
+<main id="app"></main>
+<script src="vendor/chart.umd.js"></script>
+<script>
+const $=s=>document.querySelector(s);let S=null,MACRO=null,chart=null,PERIOD='MoM';const cache={};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'#';
+const pct=(x,d=1)=>x==null||isNaN(x)?'–':(x>=0?'+':'')+(x*100).toFixed(d)+'%';
+const pcls=x=>x==null?'':(x>=0?'pos':'neg');const px=x=>x==null?'–':'$'+(x<1?Number(x).toFixed(3):Number(x).toFixed(2));const money=x=>x==null?'–':'$'+Number(x).toLocaleString('en-AU',{maximumFractionDigits:0});
+const PL={DoD:'Day',WoW:'Week',MoM:'Month',YoY:'Year',Live:'Since live start',Total:'Since start'};
+const COLORS={quality:'#2f5d8a',earnings:'#b8641f',trend:'#2a8a5a',positioning:'#8a3f8f'};
+const DASH={conservative:[2,3],balanced:[],aggressive:[8,4]};
+async function load(){S=await (await fetch('data/summary.json',{cache:'no-store'})).json();
+ try{MACRO=await (await fetch('data/macro.json',{cache:'no-store'})).json()}catch(e){MACRO={}}
+ $('#meta').innerHTML=`Each model started with ${money(S.start_cash)} · $${S.brokerage} brokerage per trade · data to <b>${esc(S.last_date)}</b> · live trading since <b>${esc(S.live_start)}</b> (earlier trades are a replay)`+(S.data_source!=='live'?' · <b class="neg">TEST DATA</b>':'');
+ window.onhashchange=route;route()}
+async function model(id){if(!cache[id])cache[id]=await (await fetch(`data/models/${id}.json`,{cache:'no-store'})).json();return cache[id]}
+function route(){const h=location.hash.replace(/^#\/?/,'');const [k,arg]=h.split('/');
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.k===(k==='model'?'':k)));
+ if(chart){chart.destroy();chart=null}
+ ({'':leader,chart:chartView,market:market,learning:learningView,about:about,model:()=>modelView(arg)}[k]||leader)()}
+function notes(){return (S.notes||[]).map(n=>`<div class="note">${esc(n)}</div>`).join('')}
+function pills(cur,opts,fn){return `<div class="pills">${opts.map(o=>`<button class="${o===cur?'on':''}" onclick="${fn}('${o}')">${PL[o]||o}</button>`).join('')}</div>`}
+function setPeriod(p){PERIOD=p;route()}
+function leader(){const B=S.benchmark;const rows=[...S.models].sort((a,b)=>(b.metrics.returns[PERIOD]??-9)-(a.metrics.returns[PERIOD]??-9));
+ const roles=Object.keys(S.roles),profs=S.profiles.map(p=>p.id);
+ const val=(r,p)=>S.models.find(m=>m.role===r&&m.profile===p).metrics.returns[PERIOD];
+ const bv=B.returns[PERIOD];
+ const shade=x=>{if(x==null)return'var(--chip)';const d=x-(bv??0);const a=Math.min(Math.abs(d)*6,0.85);return d>=0?`rgba(31,122,77,${a})`:`rgba(179,54,47,${a})`};
+ $('#app').innerHTML=notes()+`<h2>Which model is winning?</h2>${pills(PERIOD,['DoD','WoW','MoM','YoY','Live','Total'],'setPeriod')}
+ <div class="card"><div class="muted" style="font-size:13px;margin-bottom:8px">Return over: <b>${PL[PERIOD]}</b>. Green beat the ASX 200 ETF (${pct(bv)}); red lagged it.</div>
+ <div class="grid"><div class="h"></div>${profs.map(p=>`<div class="h">${esc(S.profiles.find(x=>x.id===p).name)}</div>`).join('')}
+ ${roles.map(r=>`<div class="h" style="text-align:left">${esc(S.roles[r].name)}</div>`+profs.map(p=>{const x=val(r,p);return `<div style="background:${shade(x)};cursor:pointer" onclick="location.hash='#/model/${r}-${p}'"><span class="cellv">${pct(x)}</span></div>`}).join('')).join('')}</div></div>
+ <div class="card scroll"><table><thead><tr><th>Model</th><th>Value</th><th>${PL[PERIOD]}</th><th>vs ASX 200</th><th>Worst fall</th><th>Hit rate</th><th>Trades</th></tr></thead><tbody>
+ <tr class="bench"><td>ASX 200 ETF (benchmark)</td><td>${money(B.equity.at(-1)?.[1])}</td><td class="${pcls(bv)}">${pct(bv)}</td><td>–</td><td>${pct(B.max_drawdown)}</td><td>–</td><td>1</td></tr>
+ ${rows.map(m=>{const r=m.metrics;return `<tr class="click" onclick="location.hash='#/model/${m.id}'"><td><b>${esc(m.role_name)}</b> · ${esc(m.profile_name)}</td><td>${money(r.equity)}</td><td class="${pcls(r.returns[PERIOD])}">${pct(r.returns[PERIOD])}</td><td class="${pcls(r.excess[PERIOD])}">${pct(r.excess[PERIOD])}</td><td>${pct(r.max_drawdown)}</td><td>${m.hit_rate==null?'–':Math.round(m.hit_rate*100)+'% <span class=muted>('+m.resolved+')</span>'}</td><td>${r.trades}</td></tr>`}).join('')}
+ </tbody></table><div class="muted" style="font-size:12px;margin-top:8px">Worst fall = largest drop from a previous high. Hit rate = share of 3-month predictions that beat the market (number resolved in brackets). Tap a model to see what it holds, tracks, and why.</div></div>`}
+function chartView(){const roles=Object.keys(S.roles);
+ $('#app').innerHTML=`<h2>Value of each $10,000 over time</h2><div class="row"><div>Show: <select id="flt" onchange="drawChart()"><option value="all">All 12 models</option>${roles.map(r=>`<option value="r:${r}">${esc(S.roles[r].name)} only</option>`).join('')}${S.profiles.map(p=>`<option value="p:${p.id}">${esc(p.name)} only</option>`).join('')}</select></div><div class="muted" style="font-size:12px">Colour = role · line style = risk (dotted conservative, solid balanced, dashed aggressive). Grey = ASX 200 ETF. Vertical line = live start.</div></div><div class="card"><canvas id="cv" height="320"></canvas></div>`;drawChart()}
+function drawChart(){const f=$('#flt').value;const ms=S.models.filter(m=>f==='all'||(f[0]==='r'?m.role===f.slice(2):m.profile===f.slice(2)));
+ const labels=S.benchmark.equity.map(e=>e[0]);const li=labels.findIndex(d=>d>=S.live_start);
+ const ds=ms.map(m=>{const mp=Object.fromEntries(m.equity);return{label:`${m.role_name} · ${m.profile_name}`,data:labels.map(d=>mp[d]??null),borderColor:COLORS[m.role],borderDash:DASH[m.profile],borderWidth:1.6,pointRadius:0,tension:0.1}});
+ ds.push({label:'ASX 200 ETF',data:S.benchmark.equity.map(e=>e[1]),borderColor:'#9a988f',borderWidth:2.5,pointRadius:0});
+ const live={id:'live',afterDraw(c){if(li<0)return;const x=c.scales.x.getPixelForValue(li);const g=c.ctx;g.save();g.strokeStyle='#a86b00';g.setLineDash([4,4]);g.beginPath();g.moveTo(x,c.chartArea.top);g.lineTo(x,c.chartArea.bottom);g.stroke();g.fillStyle='#a86b00';g.font='11px sans-serif';g.fillText('live →',x+4,c.chartArea.top+12);g.restore()}};
+ if(chart)chart.destroy();chart=new Chart($('#cv'),{type:'line',data:{labels,datasets:ds},plugins:[live],options:{responsive:true,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:14,font:{size:11}}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${money(c.parsed.y)}`}}},scales:{x:{ticks:{maxTicksLimit:8}},y:{ticks:{callback:v=>'$'+v.toLocaleString()}}}}})}
+function checks(cs){return `<ul class="checks">${(cs||[]).map(c=>`<li><span class="${c.pass===true?'ok':c.pass===false?'no':'na'}">${c.pass===true?'✓':c.pass===false?'✗':'•'}</span> ${esc(c.name)}: <b>${esc(c.value)}</b><span class="why">${esc(c.why)}</span></li>`).join('')}</ul>`}
+function links(ls){if(!ls||!ls.length)return'';return `<ul class="links">${ls.map(l=>`<li><span class="tag">${esc(l.kind)}</span>${l.price_sensitive?'<span class="tag sell">price sensitive</span>':''}<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.title)}</a> <span class="muted">${esc(l.date||'')}${l.source?' · '+esc(l.source):''}</span></li>`).join('')}</ul>`}
+let TXF='all';function setTx(f){TXF=f;route()}
+async function modelView(id){const d=await model(id);const m=S.models.find(x=>x.id===id);const r=d.metrics;const T=d.tracking||{};
+ const tx=[...d.txns].reverse().filter(t=>TXF==='all'||t.side===TXF||t.phase===TXF);
+ $('#app').innerHTML=`<p><a href="#/">← Leaderboard</a></p><h2>${esc(d.role_info.name)} · ${esc(d.profile_info.name)}</h2>
+ <div class="muted">${esc(d.role_info.description)} <br>Copies: ${esc(d.role_info.copies)}. Risk profile: ${esc(d.profile_info.description)}</div>
+ <div class="stats" style="margin-top:12px">${[['Value',money(r.equity)],['Day',pct(r.returns.DoD)],['Week',pct(r.returns.WoW)],['Month',pct(r.returns.MoM)],['Year',pct(r.returns.YoY)],['Since live',pct(r.returns.Live)],['vs ASX 200 (total)',pct(r.excess.Total)],['Worst fall',pct(r.max_drawdown)],['Cash',pct(r.cash_pct,0)],['Closed trades won',r.win_rate==null?'–':Math.round(r.win_rate*100)+'%'],['Fees paid',money(r.fees)]].map(([k,v])=>`<div class="stat"><span>${k}</span><b class="${v.startsWith&&v.startsWith('+')?'pos':v.startsWith&&v.startsWith('-')?'neg':''}">${v}</b></div>`).join('')}</div>
+ <h2>What it's tracking now <span class="muted" style="font-size:13px">as at ${esc(T.date)} · ${esc(T.regime)} · next full review in ${T.next_review_in_days} trading days</span></h2>
+ ${(T.pending_orders||[]).length?`<div class="card"><h3>Orders for the next open</h3>${T.pending_orders.map(o=>`<p><span class="tag ${o.side}">${o.side}</span><b>${esc(o.code)}</b> ${esc(o.name)}: ${esc(o.summary)}</p>`).join('')}</div>`:''}
+ <h3>Holdings (${(T.holdings||[]).length})</h3>${(T.holdings||[]).map(h=>`<details><summary><b>${esc(h.code)}</b> ${esc(h.name)} · ${money(h.value)} · <span class="${pcls(h.pnl_pct)}">${pct(h.pnl_pct)}</span> ${h.pending_sell?'<span class="tag sell">selling at next open</span>':''}</summary><div class="body"><p><b>Why it owns it:</b> ${esc(h.thesis)}</p><p class="muted">Bought ${esc(h.entry_date)} at ${px(h.avg_price)} · last ${px(h.last)} · trailing stop ${px(h.stop)} (sells if it closes below)</p><b>Checks today</b> ${h.still_qualifies===false?'<span class="tag sell">no longer qualifies</span>':''}${checks(h.checks)}${links(h.links)}</div></details>`).join('')||'<p class="muted">No holdings.</p>'}
+ <h3>Watchlist: qualifies, not yet bought</h3>${(T.watchlist||[]).map(w=>`<details><summary>#${w.rank} <b>${esc(w.code)}</b> ${esc(w.name)} <span class="muted">· ${esc(w.status)}</span></summary><div class="body">${checks(w.checks)}${links(w.links)}</div></details>`).join('')||'<p class="muted">Nothing qualifies right now.</p>'}
+ <h3>Near misses: fail just one check</h3>${(T.near_misses||[]).length?`<div class="card scroll"><table><tr><th>Stock</th><th>Missing check</th><th>Value</th></tr>${T.near_misses.map(n=>`<tr><td><b>${esc(n.code)}</b> ${esc(n.name)}</td><td>${esc(n.missing)}</td><td>${esc(n.value)}</td></tr>`).join('')}</table></div>`:'<p class="muted">None.</p>'}
+ <h2>Every transaction and why (${d.txns.length})</h2>${pills(TXF,['all','buy','sell','live','replay'],'setTx')}
+ ${tx.slice(0,300).map(t=>`<details><summary><span class="tag ${t.side}">${t.side}</span>${t.phase==='live'?'<span class="tag live">live</span>':'<span class="tag">replay</span>'}<b>${esc(t.code)}</b> ${esc(t.name)} · ${esc(t.date)} · ${t.shares} @ ${px(t.price)} = ${money(t.value)}${t.pnl!=null?` · <span class="${pcls(t.pnl)}">${t.pnl>=0?'+':''}${money(t.pnl).replace('$-','-$')} (${pct(t.pnl_pct)})</span>`:''}</summary><div class="body"><p><b>Decided after the close on ${esc(t.decided_on)}, filled at the next open.</b> ${esc(t.summary)}</p>${t.days_held!=null?`<p class="muted">Held ${t.days_held} days; bought ${esc(t.entry_date)} at ${px(t.entry_price)}.</p>`:''}${t.checks&&t.checks.length?'<b>Checks at the time</b>'+checks(t.checks):''}<b>Sources at the time</b>${links(t.links)}</div></details>`).join('')}
+ ${tx.length>300?'<p class="muted">Showing the latest 300.</p>':''}
+ <h2>What it has learned</h2>${learnBlock(d.learning)}
+ <h3>Recent predictions</h3><div class="card scroll"><table><tr><th>Made</th><th>Claim</th><th>Confidence</th><th>Result</th></tr>${[...d.predictions].reverse().slice(0,40).map(p=>`<tr><td>${esc(p.made_on)}</td><td style="white-space:normal;text-align:left">${esc(p.claim)}</td><td>${Math.round(p.confidence*100)}%</td><td>${p.status==='open'?'<span class=muted>open</span>':`<span class="${p.correct?'pos':'neg'}">${p.correct?'Right':'Wrong'} (${pct(p.excess)})</span>${p.cause?'<br><span class=muted style="font-size:12px">'+esc(p.cause)+'</span>':''}`}</td></tr>`).join('')}</table></div>`}
+function learnBlock(L){return `<div class="card"><p>${L.resolved} predictions resolved, ${L.open} still open. Hit rate <b>${L.hit_rate==null?'–':Math.round(L.hit_rate*100)+'%'}</b>, average result vs market <b class="${pcls(L.avg_excess)}">${pct(L.avg_excess)}</b>.</p>
+ <h3>Suggested changes</h3><ul>${L.suggestions.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+ <h3>Is its confidence honest?</h3><div class="scroll"><table><tr><th>Confidence band</th><th>Calls</th><th>Expected right</th><th>Actually right</th></tr>${L.calibration.map(c=>`<tr><td>${c.range}</td><td>${c.n}</td><td>${c.expected==null?'–':Math.round(c.expected*100)+'%'}</td><td>${c.actual==null?'–':Math.round(c.actual*100)+'%'}</td></tr>`).join('')}</table></div>
+ <h3>By market conditions</h3><div class="scroll"><table><tr><th>Market when bought</th><th>Calls</th><th>Hit rate</th><th>Avg vs market</th></tr>${L.by_regime.map(r=>`<tr><td>${esc(r.regime)}</td><td>${r.n}</td><td>${Math.round(r.hit_rate*100)}%</td><td class="${pcls(r.avg_excess)}">${pct(r.avg_excess)}</td></tr>`).join('')||'<tr><td colspan=4 class=muted>No resolved calls yet</td></tr>'}</table></div>
+ <h3>Why it was wrong</h3>${L.mistake_causes.length?`<table>${L.mistake_causes.map(c=>`<tr><td>${esc(c.cause)}</td><td>${c.n}</td></tr>`).join('')}</table>`:'<p class=muted>No misses yet.</p>'}</div>`}
+async function learningView(){const ds=await Promise.all(S.models.map(m=>model(m.id)));
+ $('#app').innerHTML=`<h2>Learning across all models</h2><p class="muted">Each buy records a dated prediction: "beats the ASX 200 ETF over the next ${S.horizon} trading days". Rules only change once a model has enough resolved calls; until then the arena just keeps score.</p>
+ <div class="card scroll"><table><tr><th>Model</th><th>Resolved</th><th>Hit rate</th><th>Avg vs market</th><th>Top miss cause</th></tr>${ds.map(d=>`<tr class="click" onclick="location.hash='#/model/${d.id}'"><td>${esc(d.role_info.name)} · ${esc(d.profile_info.name)}</td><td>${d.learning.resolved}</td><td>${d.learning.hit_rate==null?'–':Math.round(d.learning.hit_rate*100)+'%'}</td><td class="${pcls(d.learning.avg_excess)}">${pct(d.learning.avg_excess)}</td><td style="white-space:normal">${esc(d.learning.mistake_causes[0]?.cause||'–')}</td></tr>`).join('')}</table></div>`}
+function market(){const M=MACRO||{};const r=M.rba_cash_rate;
+ $('#app').innerHTML=`<h2>Market backdrop</h2>${r?`<div class="card"><b>RBA cash rate ${r.value}%</b> <span class="muted">(${esc(r.direction)}; previous ${r.previous}%, changed ${esc(r.date)})</span></div>`:''}
+ <div class="card scroll"><table><tr><th>Market</th><th>Last</th><th>Day</th><th>Month</th><th>Year</th><th>Trend</th></tr>${(M.markets||[]).map(x=>`<tr><td>${esc(x.name)}</td><td>${Number(x.last).toLocaleString('en-AU',{maximumFractionDigits:2})}</td><td class="${pcls(x.chg_1d)}">${pct(x.chg_1d)}</td><td class="${pcls(x.chg_1m)}">${pct(x.chg_1m)}</td><td class="${pcls(x.chg_1y)}">${pct(x.chg_1y)}</td><td>${x.above_200d==null?'–':x.above_200d?'<span class=pos>above 200-day</span>':'<span class=neg>below 200-day</span>'}</td></tr>`).join('')}</table></div>
+ <h3>Official sources</h3>${links((M.links||[]).map(l=>({kind:'Source',...l})))}`}
+function about(){$('#app').innerHTML=notes()+`<h2>How the arena works</h2><div class="card"><p>Twelve paper portfolios (4 roles × 3 risk profiles) each start with ${money(S.start_cash)}. After each ASX close, every model checks its holdings and, on review days, looks for new stocks. Orders fill at the next morning's open, ${(S.slippage*100).toFixed(1)}% worse than the quoted price, plus $${S.brokerage} brokerage. No real money is involved.</p></div>
+ <h3>Roles (who it copies)</h3>${Object.values(S.roles).map(r=>`<div class="card"><b>${esc(r.name)}</b> <span class="muted">copies ${esc(r.copies)}</span><p>${esc(r.description)}</p></div>`).join('')}
+ <h3>Risk profiles</h3><div class="card scroll"><table><tr><th>Profile</th><th>Stocks from</th><th>Max holdings</th><th>Max per stock</th><th>Max per sector</th><th>Trailing stop</th><th>Invested in downtrend</th><th>Review every</th></tr>${S.profiles.map(p=>`<tr><td>${esc(p.name)}</td><td>Top ${p.universe_top} by trading value</td><td>${p.max_positions}</td><td>${pct(p.max_weight,0).replace('+','')}</td><td>${pct(p.sector_cap,0).replace('+','')}</td><td>${pct(p.trailing_stop,0).replace('+','')}</td><td>${pct(p.max_invested_downtrend,0).replace('+','')}</td><td>${p.rebalance_every} days</td></tr>`).join('')}</table></div>
+ <div class="note">For your own education, not financial advice. Free data can be wrong or missing; check announcements before acting on anything here.</div>`}
+load();
+</script>
+</body>
+</html>
