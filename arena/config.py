@@ -54,7 +54,30 @@ PROFILES = [
     Profile("aggressive", "Aggressive", 200, 6, 0.20, 0.50, 0.10, 1.00, 5,
             "Whole ASX 200. Six concentrated positions, tight stops, always fully "
             "invested. Reviews weekly."),
+    Profile("reactive", "Balanced + news", 200, 10, 0.12, 0.35, 0.15, 0.70, 10,
+            "Same rules as Balanced, plus a news watch every 30 minutes during "
+            "trading hours: sells on bad company news, raises cash on market shocks, "
+            "and buys watchlist stocks on good news. Started as a copy of Balanced "
+            "on the live start date, so any difference comes from reacting to news."),
 ]
+REACTIVE_BASE = {"reactive": "balanced"}   # reactive profile -> profile it was cloned from
+
+# Intraday news watch
+INTRADAY_SLIPPAGE = 0.005       # 0.5%: free intraday prices are ~20 minutes delayed
+MARKET_SHOCK_DROP = -0.02       # ASX 200 down 2% or more during the day
+RISK_OFF_DAYS = 3               # trading days of reduced exposure after a shock
+BAD_NEWS_BLOCK_DAYS = 20        # don't re-buy a stock sold on bad news for this long
+HEADLINE_TOPICS = {
+    "RBA": '"Reserve Bank" OR RBA interest rates Australia',
+    "Inflation": "Australia inflation CPI",
+    "China": "China economy stimulus iron ore",
+    "Geopolitics": "Iran OR Israel OR war OR missile strike",
+    "Oil": "oil prices OPEC",
+    "Trade": "tariffs trade war",
+    "Wall Street": "Wall Street stocks S&P 500 today",
+    "ASX": "ASX 200 shares today",
+}
+CLAUDE_MODEL = "claude-haiku-5-5"   # used only if ANTHROPIC_API_KEY is set
 
 ROLES = {
     "quality": {

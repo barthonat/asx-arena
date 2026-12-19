@@ -103,7 +103,7 @@ class Arena:
             t = o["ticker"]
             op = self.px(md.open, t, i)
             if op is None:
-                if self.dates.get_loc(pd.Timestamp(o["decided_on"])) + config.ORDER_EXPIRY_DAYS <= i:
+                if int(self.dates.searchsorted(pd.Timestamp(o["decided_on"]))) + config.ORDER_EXPIRY_DAYS <= i:
                     s["skipped"].append({"date": dstr, "ticker": t, "side": o["side"], "why": "No trading for 3 days; order cancelled."})
                 else:
                     keep.append(o)
@@ -182,7 +182,7 @@ class Arena:
         for p in s["predictions"]:
             if p["status"] != "open":
                 continue
-            j = self.dates.get_loc(pd.Timestamp(p["entry_idx_date"]))
+            j = int(self.dates.searchsorted(pd.Timestamp(p["entry_idx_date"])))
             if i - j < config.PREDICTION_HORIZON:
                 continue
             c = self.last_close(p["ticker"], i)
@@ -261,6 +261,9 @@ class Arena:
             kept = {t: p for t, p in s["positions"].items() if t not in selling}
             kept_value = sum(p["shares"] * self.last_close(t, i) for t, p in kept.items())
             cap = 1.0 if F.market_up(i) else prof.max_invested_downtrend
+            if s.get("risk_off_until") and dstr <= s["risk_off_until"]:
+                cap = min(cap, prof.max_invested_downtrend)
+            blocked = {t for t, until in s.get("blocked", {}).items() if dstr <= until}
             room = equity * cap - kept_value
             slots = prof.max_positions - len(kept)
             target = equity * min(prof.max_weight, 1.0 / prof.max_positions)
@@ -271,7 +274,7 @@ class Arena:
             for t in eligible:
                 if slots <= 0 or room < config.MIN_FIRST_PARCEL:
                     break
-                if t in kept:
+                if t in kept or t in blocked:
                     continue
                 sec = md.sectors.get(t, "Unknown")
                 size = min(target, room)
@@ -310,7 +313,7 @@ class Arena:
             c = self.last_close(t, i)
             r = res.get(t, {})
             holdings.append({
-                "ticker": t, "code": md.code(t), "name": md.name(t), "shares": p["shares"],
+                "ticker": t, "code": md.code(t), "name": md.name(t), "sector": md.sectors.get(t, ""), "shares": p["shares"],
                 "avg_price": p["avg_price"], "last": round(c, 4), "value": round(p["shares"] * c, 2),
                 "pnl_pct": round(c / p["avg_price"] - 1, 4), "entry_date": p["entry_date"],
                 "stop": p.get("stop"), "thesis": p.get("thesis", ""), "checks": r.get("checks", []),

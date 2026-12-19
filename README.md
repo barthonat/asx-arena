@@ -1,6 +1,6 @@
 # ASX Model Arena
 
-Twelve paper-trading models (4 professional "roles" × 3 risk profiles) each get a hypothetical $10,000 and trade the ASX 200 every day. A dashboard compares them day on day, week on week, month on month and year on year against an ASX 200 ETF, and shows every trade with its reasons, checks and source links.
+Sixteen paper-trading models (4 professional "roles" × 3 risk profiles, plus 4 news-reactive versions) each get a hypothetical $10,000 and trade the ASX 200 every day. A dashboard compares them day on day, week on week, month on month and year on year against an ASX 200 ETF, and shows every trade with its reasons, checks and source links.
 
 Personal research and education only. Not financial advice. No real money is involved.
 
@@ -18,8 +18,21 @@ Personal research and education only. Not financial advice. No real money is inv
 | Conservative | 50 most-traded | 15 | 8% | 25% | 20% | 50% | 21 days |
 | Balanced | ASX 200 | 10 | 12% | 35% | 15% | 70% | 10 days |
 | Aggressive | ASX 200 | 6 | 20% | 50% | 10% | 100% | 5 days |
+| Balanced + news | ASX 200 | 10 | 12% | 35% | 15% | 70% | 10 days, plus news watch |
 
 All settings live in `arena/config.py`.
+
+## News watch (Balanced + news models)
+
+Four extra models, "Balanced + news", started as exact copies of the Balanced models on the live start date. Every 30 minutes while the ASX is open, `arena/intraday.py`:
+
+- reads new ASX announcements for every held or watched stock, and market headlines (RBA, inflation, China, geopolitics, oil, trade, Wall Street, ASX)
+- **sells** a holding straight away on bad company news (capital raising, profit warning, downgrade, impairment), or at the next open if the stock is in a trading halt, and won't re-buy it for 20 trading days
+- **raises cash** to 70% invested on a market shock (ASX 200 down 2%, or down 1% with negative headlines) and stays cautious for 3 trading days
+- **sells** a holding whose sector is hit by negative news when the stock is also down 2% that day
+- **buys** a watchlist stock that announces good news, if there's a free slot
+
+Intraday fills use Yahoo's ~20-minute-delayed price plus 0.5% slippage. Headlines are read with keyword rules. To have Claude read them instead, add a repository secret named `ANTHROPIC_API_KEY` (Settings → Secrets and variables → Actions). Comparing each "Balanced + news" model with its "Balanced" twin shows whether reacting during the day helps.
 
 ## How a day works
 

@@ -57,10 +57,55 @@ def test_synthetic_end_to_end(tmp_path, monkeypatch):
     assert run.main(["--synthetic", "--synthetic-days", "560"]) == 0
     import json
     s = json.loads((tmp_path / "site" / "summary.json").read_text())
-    assert len(s["models"]) == 12
+    assert len(s["models"]) == len(config.MODEL_IDS)
     for m in s["models"]:
         d = json.loads((tmp_path / "site" / "models" / f"{m['id']}.json").read_text())
         for t in d["txns"]:
             assert t["summary"] and t["links"], "every transaction needs a reason and links"
             assert t["decided_on"] < t["date"], "orders must fill after the decision day"
         assert d["cash"] >= -1e-6, "cash can never go negative"
+
+
+def test_news_rules():
+    from arena import intraday
+    assert intraday.classify_company("Trading Halt")[0] == "halt"
+    assert intraday.classify_company("Proposed Placement and Share Purchase Plan")[0] == "bad"
+    assert intraday.classify_company("FY27 Guidance Upgrade")[0] == "good"
+    assert intraday.classify_company("Appendix 2A")[0] == "neutral"
+    assert intraday.classify_headline("Stocks tumble as Iran conflict escalates")["impact"] < 0
+
+
+def _state(pid="reactive"):
+    from arena.engine import new_state
+    s = new_state(f"trend-{pid}")
+    s["cash"] = 5000.0
+    for t, px in (("AAA.AX", 10.0), ("BBB.AX", 20.0), ("CCC.AX", 5.0)):
+        s["positions"][t] = {"shares": 100, "avg_price": px, "cost": px * 100 + 2, "entry_date": "2026-12-01",
+                             "high": px, "buy_id": "x", "prediction_id": None, "event_low": None, "thesis": "t"}
+    s["tracking"] = {"holdings": [{"ticker": t, "name": t, "sector": "Energy"} for t in s["positions"]],
+                     "watchlist": [{"code": "DDD", "name": "DDD Ltd", "rank": 1}]}
+    return s
+
+
+def test_react_bad_news_halt_shock_and_good_news():
+    from arena import intraday
+    states = {"trend-reactive": _state(), "trend-balanced": _state("balanced")}
+    prices = {"AAA.AX": {"price": 9.0, "chg": -0.03}, "BBB.AX": {"price": 19.0, "chg": -0.01},
+              "CCC.AX": {"price": 5.0, "chg": -0.005}, "DDD.AX": {"price": 8.0, "chg": 0.05}}
+    anns = [{"ticker": "AAA.AX", "headline": "Capital Raising", "url": "https://x", "label": "bad", "reason": "Bad."},
+            {"ticker": "BBB.AX", "headline": "Trading Halt", "url": "https://x", "label": "halt", "reason": "Halt."},
+            {"ticker": "DDD.AX", "headline": "Guidance upgrade", "url": "https://x", "label": "good", "reason": "Good."}]
+    acts, shock = intraday.react(states, prices, "2026-12-22", anns, [], 0.001, 50.0, {})
+    r, b = states["trend-reactive"], states["trend-balanced"]
+    assert "AAA.AX" not in r["positions"] and r["blocked"]["AAA.AX"] > "2026-12-22"
+    assert any(o["ticker"] == "BBB.AX" and o["side"] == "sell" for o in r["pending"])
+    assert "DDD.AX" in r["positions"]
+    assert len(b["positions"]) == 3 and not b["txns"], "non-news models must not react"
+    assert not shock
+    # market shock raises cash
+    states = {"trend-reactive": _state()}
+    heads = [{"title": "Stocks plunge", "url": "https://y", "read": {"impact": -2, "sectors": []}}]
+    acts, shock = intraday.react(states, {k: {**v, "chg": -0.025} for k, v in prices.items()},
+                                 "2026-12-22", [], heads, -0.025, 50.0, {})
+    s = states["trend-reactive"]
+    assert shock and s["risk_off_until"] > "2026-12-22"

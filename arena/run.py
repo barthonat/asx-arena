@@ -43,6 +43,26 @@ def save_states(meta, states, bench):
     (config.STATE_DIR / "meta.json").write_text(json.dumps(meta, indent=1))
 
 
+def add_missing_models(states):
+    """New models (e.g. Balanced + news) start as an exact copy of the model they
+    are based on, so any later difference comes only from their extra rules."""
+    import copy
+    for mid in config.MODEL_IDS:
+        if mid in states:
+            continue
+        role, pid = mid.split("-")
+        base = f"{role}-{config.REACTIVE_BASE.get(pid, 'balanced')}"
+        if base not in states:
+            continue
+        s = copy.deepcopy(states[base])
+        s["id"], s["profile"] = mid, pid
+        s["cloned_from"] = {"model": base, "date": s.get("last_date")}
+        for p in s["predictions"]:
+            p["model"], p["profile"] = mid, pid
+        states[mid] = s
+        log.info("Added %s as a copy of %s", mid, base)
+
+
 def watched_tickers(states):
     out = set()
     for s in (states or {}).values():
@@ -64,6 +84,8 @@ def main(argv=None):
         shutil.rmtree(config.STATE_DIR)
     meta, states, bench = load_states()
     first = meta is None
+    if not first:
+        add_missing_models(states)
 
     if args.synthetic:
         from . import synthetic
@@ -108,6 +130,12 @@ def main(argv=None):
     if md.source == "live":
         from . import data
         data.save_snapshot(md, dates[-1].date().isoformat())
+        try:  # keep today's news-watch log on the Market page
+            old_macro = json.loads((config.SITE_DATA_DIR / "macro.json").read_text())
+            if "news_watch" in old_macro:
+                md.macro["news_watch"] = old_macro["news_watch"]
+        except Exception:
+            pass
     if md.source == "synthetic":
         notes.append("SYNTHETIC TEST DATA: these numbers come from a fake market and mean nothing.")
     if md.fundamentals_asof:
