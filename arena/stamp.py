@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
-ASSETS = ["style.css", "vendor/chart.umd.js", "glossary.js", "app.js"]
+ASSETS = ["theme.js", "style.css", "vendor/chart.umd.js", "glossary.js", "app.js"]
 
 
 def main():
