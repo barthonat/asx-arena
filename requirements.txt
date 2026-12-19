@@ -1,7 +1,9 @@
-pandas>=2.2
-numpy>=1.26
-yfinance>=0.2.54
-requests>=2.31
-feedparser>=6.0
-lxml>=5.0
-pytest>=8.0
+# Exact versions, so a compromised future release can't slip in unnoticed.
+# Update deliberately: bump a version, run the tests, then commit.
+pandas==3.0.5
+numpy==2.5.3
+yfinance==1.9.0
+requests==2.34.2
+feedparser==6.0.14
+lxml==6.1.3
+pytest==9.1.1

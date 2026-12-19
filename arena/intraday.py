@@ -18,6 +18,7 @@ import logging
 import os
 import re
 import sys
+import time
 from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 from urllib.parse import quote
@@ -331,92 +332,235 @@ def react(states, prices, today, announcements, headlines, index_chg, bench_pric
 
 
 # --------------------------------------------------------------------------
+class Watch:
+    """Keeps state in memory for a whole trading session and polls on a timer:
+    announcements every 2 minutes, prices every 5, headlines every 10, and
+    publishes the dashboard every 15 minutes or straight after a trade."""
+
+    ANN_EVERY, PRICE_EVERY, HEAD_EVERY, PUBLISH_EVERY = 120, 300, 600, 900
+
+    def __init__(self):
+        from . import data
+        self.data = data
+        self.meta, self.states, self.bench = load_states()
+        if self.meta is None:
+            raise SystemExit("No saved state yet; the evening run must happen first")
+        add_missing_models(self.states)
+        self.today = datetime.now(SYD).date().isoformat()
+        self.seen_p = config.HISTORY_DIR / "intraday_seen.json"
+        seen = json.loads(self.seen_p.read_text()) if self.seen_p.exists() else []
+        self.seen = set(seen)
+        macro_p = config.SITE_DATA_DIR / "macro.json"
+        self.macro = json.loads(macro_p.read_text()) if macro_p.exists() else {}
+        nw = self.macro.get("news_watch", {})
+        same_day = nw.get("date") == self.today
+        self.actions = nw.get("actions", []) if same_day else []
+        self.anns_today = nw.get("announcements", []) if same_day else []
+        self.headlines = nw.get("headlines", []) if same_day else []
+        self.prices, self.pdate = {}, None
+        self.claude_used = False
+        self.ann_fail = 0
+        self.last = {"ann": 0.0, "price": 0.0, "head": 0.0, "publish": 0.0, "ann_all": 0.0}
+
+    # which stocks to watch
+    def watch_sets(self):
+        priority, everything, names = set(), set(), {}
+        for s in self.states.values():
+            react_model = s["profile"] in config.REACTIVE_BASE
+            for t in s["positions"]:
+                everything.add(t)
+                if react_model:
+                    priority.add(t)
+            for h in s.get("tracking", {}).get("holdings", []):
+                names[h["ticker"]] = h["name"]
+            for w in s.get("tracking", {}).get("watchlist", []):
+                t = w["code"] + ".AX"
+                names[t] = w["name"]
+                everything.add(t)
+                if react_model:
+                    priority.add(t)
+        return priority, everything, names
+
+    def poll_announcements(self, tickers):
+        hist = self.data.fetch_announcements(sorted(t[:-3] for t in tickers), sleep=0.5)
+        new = []
+        for t in tickers:
+            for a in hist.get(t, []):
+                if a["date"] == self.today and a["id"] not in self.seen:
+                    self.seen.add(a["id"])
+                    label, reason = classify_company(a["headline"])
+                    new.append({**a, "ticker": t, "code": t[:-3], "label": label, "reason": reason, "reader": "keywords"})
+        return new
+
+    def poll_headlines(self):
+        known = {h["title"] for h in self.headlines}
+        fresh = [h for h in fetch_headlines() if h["title"] not in known]
+        for h in fresh:
+            h["read"] = classify_headline(h["title"])
+        return fresh
+
+    def poll_prices(self, tickers):
+        try:
+            p, d = fetch_live_prices(list(tickers) + [config.INDEX, config.BENCHMARK])
+            if d:
+                self.prices, self.pdate = p, d
+        except Exception as e:
+            log.warning("Intraday prices failed: %s", e)
+
+    def tick(self, now_ts, force_all=False):
+        """One pass of the loop. Returns True if anything new happened."""
+        priority, everything, names = self.watch_sets()
+        new_anns, new_heads, changed = [], [], False
+        if force_all or now_ts - self.last["ann"] >= self.ANN_EVERY * (2 if self.ann_fail >= 5 else 1):
+            self.last["ann"] = now_ts
+            scope = everything if (force_all or now_ts - self.last["ann_all"] >= 600) else priority
+            if scope is everything:
+                self.last["ann_all"] = now_ts
+            try:
+                new_anns = self.poll_announcements(scope)
+                self.ann_fail = 0
+            except Exception as e:
+                self.ann_fail += 1
+                log.warning("Announcements poll failed (%d in a row): %s", self.ann_fail, e)
+        if force_all or now_ts - self.last["head"] >= self.HEAD_EVERY:
+            self.last["head"] = now_ts
+            new_heads = self.poll_headlines()
+        price_due = force_all or now_ts - self.last["price"] >= self.PRICE_EVERY
+        if price_due:
+            self.last["price"] = now_ts
+            self.poll_prices(everything)
+        if new_anns or new_heads:
+            claude = claude_read(new_anns, new_heads)   # only called when something is new
+            if claude:
+                self.claude_used = True
+                for c in claude.get("company", []):
+                    if 0 <= c.get("i", -1) < len(new_anns) and c.get("label") in ("halt", "bad", "good", "neutral"):
+                        new_anns[c["i"]].update(label=c["label"], reason=c.get("reason", ""), reader="Claude")
+                for m in claude.get("market", []):
+                    if 0 <= m.get("i", -1) < len(new_heads):
+                        new_heads[m["i"]]["read"] = {"impact": int(np.clip(m.get("impact", 0), -2, 2)),
+                                                     "sectors": m.get("sectors", []),
+                                                     "reason": m.get("reason", ""), "reader": "Claude"}
+            self.headlines = (new_heads + self.headlines)
+            cutoff = (datetime.now(SYD) - timedelta(hours=3)).strftime("%H:%M")
+            self.headlines = [h for h in self.headlines if h.get("time", "99") >= cutoff][:60]
+            self.anns_today = (self.anns_today + [{k: a.get(k) for k in ("code", "headline", "url", "label", "reason", "reader", "price_sensitive")} for a in new_anns])[-80:]
+            changed = True
+        if new_anns or new_heads or price_due:
+            live = self.pdate is not None
+            idx = self.prices.get(config.INDEX, {}).get("chg") if live else None
+            acts, self.shock = react(self.states, self.prices if live else {}, self.today, new_anns,
+                                     self.headlines, idx, self.prices.get(config.BENCHMARK, {}).get("price"), names)
+            if acts:
+                stamp = datetime.now(SYD).strftime("%H:%M")
+                self.actions += [{**a, "time": stamp} for a in acts]
+                changed = True
+                log.info("Reacted: %s", acts)
+            return changed, bool(acts)
+        return changed, False
+
+    def model_today(self):
+        out = {}
+        for mid, s in self.states.items():
+            eq = s["cash"]
+            for t, p in s["positions"].items():
+                last = self.prices.get(t, {}).get("price")
+                if last is None:
+                    last = next((h["last"] for h in s.get("tracking", {}).get("holdings", []) if h["ticker"] == t), p["avg_price"])
+                eq += p["shares"] * last
+            prev = s["equity"][-1][1] if s["equity"] else config.START_CASH
+            out[mid] = {"equity": round(eq, 2), "chg": eq / prev - 1}
+        return out
+
+    def persist(self):
+        save_states(self.meta, self.states, self.bench)
+        self.seen_p.parent.mkdir(parents=True, exist_ok=True)
+        self.seen_p.write_text(json.dumps(sorted(self.seen)[-8000:]))
+        now = datetime.now(SYD)
+        self.macro["news_watch"] = {
+            "date": self.today, "checked_at": now.strftime("%H:%M"),
+            "reader": "Claude" if (self.claude_used or os.environ.get("ANTHROPIC_API_KEY")) else "keyword rules",
+            "index_change": self.prices.get(config.INDEX, {}).get("chg") if self.pdate else None,
+            "prices_as_of": now.strftime("%H:%M") + " (about 20 minutes delayed)" if self.pdate else None,
+            "shock": bool(getattr(self, "shock", False)),
+            "headlines": self.headlines[:40], "announcements": self.anns_today, "actions": self.actions,
+            "model_today": self.model_today() if self.pdate else {},
+            "intervals": {"announcements_min": self.ANN_EVERY // 60, "prices_min": self.PRICE_EVERY // 60,
+                          "headlines_min": self.HEAD_EVERY // 60},
+        }
+        summary_p = config.SITE_DATA_DIR / "summary.json"
+        prev = json.loads(summary_p.read_text()) if summary_p.exists() else {}
+        md = SimpleNamespace(source="live", fundamentals_asof=prev.get("fundamentals_asof", ""), macro=self.macro)
+        report.build_site(self.states, self.bench, self.meta["live_start"], md, notes=prev.get("notes"))
+
+
+def publish(message):
+    """Commit and push, then ask GitHub to redeploy the page (Actions only)."""
+    import subprocess
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    run = lambda *a: subprocess.run(list(a), capture_output=True, text=True)
+    run("git", "add", "data", "site/data")
+    if run("git", "diff", "--cached", "--quiet").returncode == 0:
+        return
+    run("git", "commit", "-m", message)
+    for _ in range(3):
+        if run("git", "pull", "--rebase", "-X", "theirs").returncode == 0 and run("git", "push").returncode == 0:
+            break
+        time.sleep(5)
+    try:
+        import requests
+        repo, tok = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"]
+        requests.post(f"https://api.github.com/repos/{repo}/actions/workflows/publish.yml/dispatches",
+                      headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"},
+                      json={"ref": "main"}, timeout=20)
+    except Exception as e:
+        log.warning("Could not trigger page publish: %s", e)
+
+
+def market_open(now):
+    return now.weekday() < 5 and now.replace(hour=10, minute=0) <= now <= now.replace(hour=16, minute=5)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--force", action="store_true", help="run even if the ASX is closed")
+    ap.add_argument("--once", action="store_true", help="one pass instead of looping through the session")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     now = datetime.now(SYD)
-    if not args.force and (now.weekday() >= 5 or not (now.replace(hour=10, minute=5) <= now <= now.replace(hour=16, minute=5))):
+    if not args.force and not market_open(now):
         log.info("ASX is closed (%s Sydney); nothing to do", now.strftime("%a %H:%M"))
         return 0
-    meta, states, bench = load_states()
-    if meta is None:
-        log.info("No saved state yet; the evening run must happen first")
-        return 0
-    add_missing_models(states)
-    today = now.date().isoformat()
-
-    watched, names = set(), {}
-    for s in states.values():
-        watched |= set(s["positions"])
-        for h in s.get("tracking", {}).get("holdings", []):
-            names[h["ticker"]] = h["name"]
-        for w in s.get("tracking", {}).get("watchlist", []):
-            watched.add(w["code"] + ".AX")
-            names[w["code"] + ".AX"] = w["name"]
-
-    from . import data
-    seen_p = config.HISTORY_DIR / "intraday_seen.json"
-    seen = set(json.loads(seen_p.read_text())) if seen_p.exists() else set()
-    hist = data.fetch_announcements(sorted(t[:-3] for t in watched))
-    new = []
-    for t in watched:
-        for a in hist.get(t, []):
-            if a["date"] == today and a["id"] not in seen:
-                new.append({**a, "ticker": t, "code": t[:-3]})
-                seen.add(a["id"])
-    headlines = fetch_headlines()
-    for h in headlines:
-        h["read"] = classify_headline(h["title"])
-    for a in new:
-        a["label"], a["reason"] = classify_company(a["headline"])
-        a["reader"] = "keywords"
-    claude = claude_read(new, headlines)
-    if claude:
-        for c in claude.get("company", []):
-            if 0 <= c.get("i", -1) < len(new) and c.get("label") in ("halt", "bad", "good", "neutral"):
-                new[c["i"]].update(label=c["label"], reason=c.get("reason", ""), reader="Claude")
-        for m in claude.get("market", []):
-            if 0 <= m.get("i", -1) < len(headlines):
-                headlines[m["i"]]["read"] = {"impact": int(np.clip(m.get("impact", 0), -2, 2)),
-                                             "sectors": m.get("sectors", []), "reason": m.get("reason", ""),
-                                             "reader": "Claude"}
-
-    prices, pdate = {}, None
     try:
-        prices, pdate = fetch_live_prices(list(watched) + [config.INDEX, config.BENCHMARK])
-    except Exception as e:
-        log.warning("Intraday prices failed: %s", e)
-    index_chg = prices.get(config.INDEX, {}).get("chg")
-    bench_price = prices.get(config.BENCHMARK, {}).get("price")
-    if pdate is None:
-        log.info("No intraday prices for today yet; recording news without trading on price")
-    actions, shock = react(states, prices if pdate else {}, today, new, headlines,
-                           index_chg if pdate else None, bench_price, names)
-
-    save_states(meta, states, bench)
-    seen_p.parent.mkdir(parents=True, exist_ok=True)
-    seen_p.write_text(json.dumps(sorted(seen)[-5000:]))
-
-    macro_p = config.SITE_DATA_DIR / "macro.json"
-    macro = json.loads(macro_p.read_text()) if macro_p.exists() else {}
-    nw = macro.get("news_watch", {})
-    prev_actions = nw.get("actions", []) if nw.get("date") == today else []
-    prev_anns = nw.get("announcements", []) if nw.get("date") == today else []
-    macro["news_watch"] = {
-        "date": today, "checked_at": now.strftime("%H:%M"), "reader": "Claude" if claude else "keyword rules",
-        "index_change": index_chg, "shock": bool(shock),
-        "headlines": sorted(headlines, key=lambda h: h["time"], reverse=True)[:40],
-        "announcements": (prev_anns + [{k: a[k] for k in ("code", "headline", "url", "label", "reason", "reader", "price_sensitive")} for a in new])[-60:],
-        "actions": prev_actions + [{**a, "time": now.strftime("%H:%M")} for a in actions],
-    }
-    summary_p = config.SITE_DATA_DIR / "summary.json"
-    prev = json.loads(summary_p.read_text()) if summary_p.exists() else {}
-    md = SimpleNamespace(source="live", fundamentals_asof=prev.get("fundamentals_asof", ""), macro=macro)
-    report.build_site(states, bench, meta["live_start"], md, notes=prev.get("notes"))
-    log.info("News watch %s: %d new announcements, %d headlines, %d actions, shock=%s",
-             now.strftime("%H:%M"), len(new), len(headlines), len(actions), shock)
+        w = Watch()
+    except SystemExit as e:
+        log.info(str(e))
+        return 0
+    if args.once:
+        w.tick(time.time(), force_all=True)
+        w.persist()
+        publish(f"News watch {datetime.now(SYD):%Y-%m-%d %H:%M}")
+        return 0
+    # loop until the end of this half-session (13:00 or 16:05 Sydney time)
+    end = (now.replace(hour=13, minute=0, second=0) if now < now.replace(hour=12, minute=55)
+           else now.replace(hour=16, minute=5, second=0))
+    log.info("News watch running until %s Sydney time", end.strftime("%H:%M"))
+    first = True
+    while datetime.now(SYD) < end:
+        try:
+            changed, traded = w.tick(time.time(), force_all=first)
+            first = False
+            due = time.time() - w.last["publish"] >= w.PUBLISH_EVERY
+            if traded or (changed and due) or due:
+                w.persist()
+                publish(f"News watch {datetime.now(SYD):%Y-%m-%d %H:%M}" + (" (trade)" if traded else ""))
+                w.last["publish"] = time.time()
+        except Exception as e:
+            log.exception("News watch pass failed, continuing: %s", e)
+        time.sleep(30)
+    w.persist()
+    publish(f"News watch {datetime.now(SYD):%Y-%m-%d %H:%M} (session end)")
     return 0
 
 

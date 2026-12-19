@@ -24,7 +24,7 @@ All settings live in `arena/config.py`.
 
 ## News watch (Balanced + news models)
 
-Four extra models, "Balanced + news", started as exact copies of the Balanced models on the live start date. Every 30 minutes while the ASX is open, `arena/intraday.py`:
+Four extra models, "Balanced + news", started as exact copies of the Balanced models on the live start date. During ASX hours, `arena/intraday.py` runs in a loop (two GitHub jobs a day, 10am-1pm and 1pm-4:05pm): announcements every 2 minutes, prices every 5 (about 20 minutes delayed), headlines every 10, and the dashboard republished every 15 minutes or straight after a trade. It:
 
 - reads new ASX announcements for every held or watched stock, and market headlines (RBA, inflation, China, geopolitics, oil, trade, Wall Street, ASX)
 - **sells** a holding straight away on bad company news (capital raising, profit warning, downgrade, impairment), or at the next open if the stock is in a trading halt, and won't re-buy it for 20 trading days
@@ -43,6 +43,8 @@ Intraday fills use Yahoo's ~20-minute-delayed price plus 0.5% slippage. Headline
 5. Results are committed to `data/` and the dashboard in `site/` is published to GitHub Pages.
 
 The first run replays the previous year (labelled **replay**) so there are results straight away. Everything after that is **live** paper trading.
+
+See SECURITY.md for how the project is protected.
 
 ## Known limitations of free data
 
