@@ -1,5 +1,5 @@
 'use strict';
-/* ASX Model Arena dashboard. Reads data/summary.json, data/macro.json and data/models/<id>.json.
+/* Tideline (ASX Model Arena) dashboard. Reads data/summary.json, data/macro.json and data/models/<id>.json.
    All outside text goes through esc(); only http(s) links are allowed (CSP forbids inline scripts). */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,7 +23,14 @@ const fd = (s, o = {weekday: 'short', day: 'numeric', month: 'short'}) => s ? D(
 const fdy = s => fd(s, {day: 'numeric', month: 'short', year: 'numeric'});
 const T = (k, txt) => `<button class="term" data-term="${k}">${esc(txt || G[k].label)}</button>`;
 const bumpy = v => v == null ? '–' : v < 0.10 ? 'Calm' : v < 0.18 ? 'Moderate' : 'Bumpy';
+const SICON = {
+  quality: '<path d="M12 3l7 6-7 12-7-12z"/><path d="M5 9h14"/>',
+  earnings: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  trend: '<path d="M4 17l6-6 4 4 6-8"/><path d="M15 7h5v5"/>',
+  positioning: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'};
+const sic = (r, extra = '') => `<svg class="sicon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--r-${r});${extra}">${SICON[r]}</svg>`;
 const icon = {
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   check: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
   moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
@@ -93,7 +100,7 @@ async function model(id){if(!cache[id]) cache[id] = getJSON(`data/models/${encod
 async function all(){if(!ALL) ALL = Promise.all(S.models.map(m => model(m.id)));return ALL}
 async function load(){
   try{S = await getJSON('data/summary.json')}catch(e){
-    $('#app').innerHTML = `<div class="card empty"><b>Couldn’t load the arena’s data.</b>Check your connection and pull down to refresh. If it keeps happening, the evening job may have failed; see the Actions tab on GitHub.</div>`;return}
+    $('#app').innerHTML = `<div class="card empty"><b>Couldn’t load Tideline’s data.</b>Check your connection and pull down to refresh. If it keeps happening, the evening job may have failed; see the Actions tab on GitHub.</div>`;return}
   try{M = await getJSON('data/macro.json')}catch(e){M = {}}
   UI.scope = defaultScope();
   window.addEventListener('hashchange', route);route();
@@ -145,9 +152,9 @@ function headline(){
   if(B.ret == null) return `<p class="lead">The live test hasn’t traded yet.</p>`;
   const uniq = ms.filter(x => !isTwin(x.m) && x.ret != null);
   const beat = uniq.filter(x => x.vs > 0).sort((a, b) => b.vs - a.vs);
-  let s = `${span}, the ${T('index', 'index fund')} turned $10,000 into <b>${money(B.end)}</b> (${pct(B.ret)}). `;
+  let s = `${span}, the ${T('index', 'index fund')} (the tideline) turned $10,000 into <b>${money(B.end)}</b> (${pct(B.ret)}). `;
   const tot = S.models.length;
-  if(beat.length === 0) s += `<b>None of the ${tot} models did better.</b> `;
+  if(beat.length === 0) s += `<b>None of the ${tot} models finished above it.</b> `;
   else if(beat.length <= 2) s += `<b>Only ${beat.length === 1 ? 'one' : 'two'} of ${tot} models did better:</b> ${beat.map(x => `<a href="#/model/${x.m.id}">${esc(mname(x.m))}</a> (${pct(x.ret)})`).join(' and ')}. `;
   else s += `<b>${beat.length} of ${tot} models did better</b>, led by <a href="#/model/${beat[0].m.id}">${esc(mname(beat[0].m))}</a> (${pct(beat[0].ret)}). `;
   if(sc === 'replay' && beat.some(x => x.m.role === 'quality')) s += `Quality & Value’s replay is flattered, because it used today’s company figures for past dates. `;
@@ -174,24 +181,24 @@ function stylesCard(){
   const body = (w === 'live' && lv === 0) ? `<div class="empty"><b>No live results yet</b>The live test starts with the next open. Come back after a few weeks; until then use the replay year, knowing it flatters.</div>`
     : rows.map(x => {
       const y = yr.find(z => z.m.id === x.m.id), wd = Math.abs(x.vs || 0) / scale * 50;
-      return `<div class="style-row" data-href="#/model/${x.m.id}"><div class="name"><span class="swatch" style="background:var(--r-${x.m.role})"></span>${esc(SS[x.m.role])}</div>
+      return `<div class="style-row" data-href="#/model/${x.m.id}"><div class="name">${sic(x.m.role)}${esc(SS[x.m.role])}</div>
         <div class="val ${cls(x.ret)}">${pct(x.ret)}</div>
         <div class="bar" title="vs index fund"><span class="zero" style="left:50%"></span><i style="${x.vs >= 0 ? 'left:50%' : 'right:50%'};width:${wd}%;background:${x.vs >= 0 ? 'var(--good)' : 'var(--bad)'}"></i></div>
-        <div class="sub">${x.vs == null ? '' : `<b class="${cls(x.vs)}">${pts(x.vs)}</b> vs index · `}${w === 'MoM' ? `replay year ${pct(y.ret)}, ${T('drop', 'worst drop')} ${upct(y.dd)}` : `${T('drop', 'worst drop')} ${upct(x.dd)} · ${bumpy(x.vol)}`}</div></div>`}).join('');
+        <div class="sub">${x.vs == null ? '' : `<b class="${cls(x.vs)}">${pts(x.vs)}</b> vs the line · `}${w === 'MoM' ? `replay year ${pct(y.ret)}, ${T('drop', 'worst drop')} ${upct(y.dd)}` : `${T('drop', 'worst drop')} ${upct(x.dd)} · ${bumpy(x.vol)}`}</div></div>`}).join('');
   return `<div class="card tight"><div style="padding:10px 16px 12px" class="stack">
       <div class="row between"><h3 style="margin:0">Which style is working?</h3><span class="small muted">${T('risk', 'Risk')}</span></div>
       ${riskSeg(r, 'setRisk')}
       <div class="seg small">${['MoM', 'replay', 'live'].map(k => `<button class="${k === w ? 'on' : ''}" data-fn="setWhen" data-arg="${k}">${{MoM: 'This month', replay: 'Replay year', live: 'Live test'}[k]}</button>`).join('')}</div>
-      <div class="tiny muted">${label} · bar shows ahead (green) or behind (red) the ${T('index', 'index fund')}${B.ret != null ? ` (${pct(B.ret)})` : ''}</div>
+      <div class="tiny muted">${label} · above the line (green) or below it (red). The line is the ${T('index', 'index fund')}${B.ret != null ? ` (${pct(B.ret)})` : ''}</div>
       ${twin ? `<div class="tiny muted">The “+ news” models are still exact copies of Middle: they only differ once they make a ${T('newsTrade', 'news trade')}.</div>` : ''}
     </div>${body}<div style="padding:10px 16px"><a href="#/compare" class="small">Compare all 16 by gain and risk ›</a></div></div>`;
 }
 function mineCard(){
   const id = store.get('mine', null);
-  if(!id) return `<div class="card"><h3>${icon.star.replace('<svg', '<svg width="16" height="16" style="stroke:var(--accent);fill:none;stroke-width:2"')} Follow a model</h3><p class="small muted">Pick one model to keep an eye on. Its evening plan and latest move will show here. It’s a bookmark, not a recommendation.</p><a class="btn" href="#/mine">Choose a model</a></div>`;
+  if(!id) return `<div class="card"><h3>${icon.star.replace('<svg', '<svg width="16" height="16" style="stroke:var(--accent);fill:none;stroke-width:2"')} Pick a model to follow</h3><p class="small muted">Pick one model to keep an eye on. Its evening plan and latest move will show here. It’s a bookmark, not a recommendation.</p><a class="btn" href="#/mine">Choose a model</a></div>`;
   const m = S.models.find(x => x.id === id);if(!m) return '';
-  return `<div class="card" id="minecard"><div class="row between"><h3 style="margin:0">My model</h3><a href="#/model/${m.id}" class="small">Open ›</a></div>
-    <div class="row" style="margin-top:8px"><span class="swatch" style="background:var(--r-${m.role})"></span><b>${esc(mname(m))}</b><span class="grow"></span><b>${money(m.metrics.equity)}</b></div>
+  return `<div class="card" id="minecard"><div class="row between"><h3 style="margin:0">My pick</h3><a href="#/model/${m.id}" class="small">Open ›</a></div>
+    <div class="row" style="margin-top:8px">${sic(m.role)}<b>${esc(mname(m))}</b><span class="grow"></span><b>${money(m.metrics.equity)}</b></div>
     <div id="mineplan" class="small muted" style="margin-top:8px">Loading its plan…</div></div>`;
 }
 async function fillMine(){
@@ -271,7 +278,7 @@ function compare(){
    <div class="seg small" style="margin-top:8px">${[['ret', 'Most gained'], ['dd', 'Smallest drop'], ['ratio', 'Gain per bump']].map(([k, l]) => `<button class="${k === UI.sort ? 'on' : ''}" data-fn="setSort" data-arg="${k}">${l}</button>`).join('')}</div>
    <div class="card tight">
      <div class="item" style="cursor:default"><span class="swatch" style="background:var(--bench);margin-top:6px"></span><span class="main"><span class="t">${T('index', 'Index fund')}</span><span class="d" style="display:block">Bought once, never traded · ${T('drop', 'worst drop')} ${upct(B.dd)} · ${bumpy(B.vol)}</span></span><span class="r">${pct(B.ret)}<br><span class="tiny muted">${money(B.end)}</span></span></div>
-     ${rows.map(x => `<a class="item" href="#/model/${x.m.id}"><span class="swatch" style="background:var(--r-${x.m.role});margin-top:6px"></span><span class="main"><span class="t">${esc(mname(x.m))}</span><span class="d" style="display:block">Worst drop ${upct(x.dd)} · ${bumpy(x.vol)} · ${x.m.hit_rate == null ? 'no calls yet' : Math.round(x.m.hit_rate * 100) + '% right calls'}</span></span><span class="r ${cls(x.ret)}">${pct(x.ret)}<br><span class="tiny ${cls(x.vs)}">${pts(x.vs)}</span></span></a>`).join('')}
+     ${rows.map(x => `<a class="item" href="#/model/${x.m.id}">${sic(x.m.role, 'margin-top:4px')}<span class="main"><span class="t">${esc(mname(x.m))}</span><span class="d" style="display:block">Worst drop ${upct(x.dd)} · ${bumpy(x.vol)} · ${x.m.hit_rate == null ? 'no calls yet' : Math.round(x.m.hit_rate * 100) + '% right calls'}</span></span><span class="r ${cls(x.ret)}">${pct(x.ret)}<br><span class="tiny ${cls(x.vs)}">${pts(x.vs)}</span></span></a>`).join('')}
    </div>
    ${twins ? `<p class="tiny muted">${twins} “+ news” models are hidden because they’re still identical to their Middle twins. They split off at their first ${T('newsTrade', 'news trade')}.</p>` : ''}
    <div class="card"><div class="row between"><h3 style="margin:0">Value of $10,000 over time</h3></div><div style="margin:10px 0">${riskSeg(UI.crisk, 'setCRisk')}</div><div class="chartbox"><canvas id="lc"></canvas></div><div class="tiny muted" style="margin-top:6px">Four styles at one risk setting, plus the index fund (grey, dashed).</div></div>`}
@@ -310,7 +317,7 @@ function mine(){
 function chooser(){
   const yr = scoped('replay').ms;
   $('#app').innerHTML = `<div class="pagehead"><h2>Choose a model to follow</h2><p class="small muted">Its evening plan and latest moves will appear on Today. Choose by how much drop you could stomach, not just by gains. This is a bookmark, not advice. You can change it any time.</p></div>
-   ${Object.keys(SS).map(r => `<div class="card tight"><h3><span class="swatch" style="background:var(--r-${r})"></span>${esc(SS[r])}</h3><div class="tiny muted" style="padding:0 16px 6px">${esc(S1[r])}</div>
+   ${Object.keys(SS).map(r => `<div class="card tight"><h3>${sic(r)}${esc(SS[r])}</h3><div class="tiny muted" style="padding:0 16px 6px">${esc(S1[r])}</div>
      ${['conservative', 'balanced', 'aggressive', 'reactive'].map(p => {const x = yr.find(z => z.m.role === r && z.m.profile === p);return `<a class="item" href="#/model/${x.m.id}"><span class="main"><span class="t">${RISK[p]}</span><span class="d" style="display:block">Replay ${pct(x.ret)} · worst drop ${upct(x.dd)}${isTwin(x.m) ? ' · same as Middle so far' : ''}</span></span>${icon.chev}</a>`}).join('')}</div>`).join('')}${foot()}`;
 }
 function rulesText(p){
@@ -327,12 +334,12 @@ async function modelView(id, tab = 'now'){
   const d = await model(id), T_ = d.tracking || {}, mine_ = store.get('mine', null) === id, c = clock();
   const rp = segment(m.equity, 'replay'), lvs = segment(m.equity, 'live'), Br = segment(S.benchmark.equity, 'replay'), Bl = segment(S.benchmark.equity, 'live');
   const L = d.learning || {}, twin = isTwin(m);
-  const take = `In the ${T('replay', 'replay year')} it turned $10,000 into <b>${money(rp.end)}</b> (${pct(rp.ret)}), <b class="${cls(rp.ret - Br.ret)}">${Math.abs((rp.ret - Br.ret) * 100).toFixed(1)} points ${rp.ret >= Br.ret ? 'ahead of' : 'behind'}</b> the index fund. At its worst it was down ${upct(rp.dd)} from a high.`
+  const take = `In the ${T('replay', 'replay year')} it turned $10,000 into <b>${money(rp.end)}</b> (${pct(rp.ret)}), <b class="${cls(rp.ret - Br.ret)}">${Math.abs((rp.ret - Br.ret) * 100).toFixed(1)} points ${rp.ret >= Br.ret ? 'above' : 'below'} the line</b> set by the index fund. At its worst it was down ${upct(rp.dd)} from a high.`
     + (lvs.n ? ` In the ${T('live', 'live test')} so far: <b class="${cls(lvs.ret)}">${pct(lvs.ret)}</b> (index fund ${pct(Bl.ret)}).` : '');
   const tabs = [['now', 'Now & next'], ['trades', 'Trades'], ['record', 'Track record'], ['rules', 'Rules']];
   $('#app').innerHTML = `<a class="back" href="#/compare">‹ All models</a>
    <div class="pagehead"><div class="kicker" style="color:var(--r-${m.role})">${esc(SS[m.role])}</div><div class="row between"><h2>${esc(mname(m))}</h2>
-     <button class="btn ${mine_ ? 'primary' : ''}" data-fn="pin" data-arg="${m.id}" aria-pressed="${mine_}">${icon.star}${mine_ ? 'My model' : 'Follow'}</button></div>
+     <button class="btn ${mine_ ? 'primary' : ''}" data-fn="pin" data-arg="${m.id}" aria-pressed="${mine_}">${icon.star}${mine_ ? 'My pick' : 'Follow'}</button></div>
      <p class="small muted">${esc(S1[m.role])}. Copies ${esc(d.role_info.copies.toLowerCase())}. ${esc(RISK[m.profile])} risk: ${esc(d.profile_info.description)}</p></div>
    <div class="card"><span class="chip replay" style="margin-bottom:8px">Replay: flattered</span><p class="lead" style="font-size:16px">${take}</p>
      ${twin ? `<p class="small muted" style="margin:8px 0 0">This is the news-reacting twin of ${esc(SS[m.role])} · Middle. It hasn’t made a ${T('newsTrade', 'news trade')} yet, so its numbers are identical. The comparison starts with its first reaction.</p>` : ''}</div>
@@ -465,11 +472,11 @@ function market(){
 /* ================= ABOUT ================= */
 function about(){
   const sub = location.hash.split('/')[2];
-  $('#app').innerHTML = `<div class="pagehead"><h2>How the arena works</h2></div>
+  $('#app').innerHTML = `<div class="pagehead"><h2>How Tideline works</h2><p class="tagline">Above the line, or below it.</p></div>
    <div class="card"><p>${S.models.length} practice portfolios each started with ${money(S.start_cash)}. Each copies one investing <b>${T('style', 'style')}</b> at one <b>${T('risk', 'risk setting')}</b>, and every one is measured against an ${T('index', 'index fund')}.</p>
    <p>Every evening after the market closes, each model checks its holdings and, on review days, looks for new stocks. Its trades happen at <b>10:00 the next trading day</b>, so you always see the plan before it happens. Only the “+ news” models trade during the day.</p>
    <p style="margin:0">Results before ${esc(fdy(S.live_start))} are a ${T('replay', 'replay')} of the past year and flatter the models. From then on it’s the ${T('live', 'live test')}.</p></div>
-   <h2>The four styles</h2>${Object.entries(S.roles).map(([k, r]) => `<div class="card"><div class="row"><span class="swatch" style="background:var(--r-${k})"></span><b>${esc(r.name)}</b></div><p class="small" style="margin:6px 0 4px">${esc(r.description)}</p><div class="tiny muted">Copies ${esc(r.copies)}</div></div>`).join('')}
+   <h2>The four styles</h2>${Object.entries(S.roles).map(([k, r]) => `<div class="card"><div class="row">${sic(k)}<b>${esc(r.name)}</b></div><p class="small" style="margin:6px 0 4px">${esc(r.description)}</p><div class="tiny muted">Copies ${esc(r.copies)}</div></div>`).join('')}
    <h2>The four risk settings</h2>${S.profiles.map(p => `<div class="card"><b>${RISK[p.id]}</b> <span class="tiny muted">(${esc(p.name)} in the code)</span><ul class="small" style="padding-left:18px;margin:6px 0 0">${rulesText(p).map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}
    <h2 id="terms">What the words mean</h2><div class="card tight">${Object.entries(G).map(([k, g]) => `<details class="x"><summary><span class="main grow"><span class="t">${esc(g.label)}</span><span class="d" style="display:block">${esc(g.was)}</span></span>${icon.chev}</summary><div class="body" style="padding-left:16px"><p class="small" style="margin:0">${esc(g.text)}</p></div></details>`).join('')}</div>
    <h2>Honest limits</h2><div class="card small">${(S.notes || []).map(n => `<p>${esc(n)}</p>`).join('')}<p style="margin:0">Prices are free data and can be wrong or late. Check the company’s own announcements before acting on anything you see here.</p></div>
@@ -490,10 +497,10 @@ function closeSheet(){const s = $('#sheet');if(s) s.innerHTML = ''}
 function ics(){
   const c = clock(), d = (isWeekday(c.date) ? c.date : nextTradingDay(c.date)).replace(/-/g, '');
   const url = location.href.split('#')[0];
-  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ASX Model Arena//EN', 'BEGIN:VEVENT', 'UID:arena-evening@asx-arena', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
-    `DTSTART;TZID=Australia/Sydney:${d}T200000`, 'DURATION:PT10M', 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 'SUMMARY:Arena: tonight’s plans are in',
-    `DESCRIPTION:See what the models plan for tomorrow's 10am open. ${url}`, 'URL:' + url, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Arena plans', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a');a.href = URL.createObjectURL(new Blob([body], {type: 'text/calendar'}));a.download = 'arena-evening-reminder.ics';document.body.appendChild(a);a.click();
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tideline//EN', 'BEGIN:VEVENT', 'UID:arena-evening@asx-arena', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+    `DTSTART;TZID=Australia/Sydney:${d}T200000`, 'DURATION:PT10M', 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 'SUMMARY:Tideline: tonight’s plans are in',
+    `DESCRIPTION:See what the models plan for tomorrow's 10am open. ${url}`, 'URL:' + url, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Tideline plans', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');a.href = URL.createObjectURL(new Blob([body], {type: 'text/calendar'}));a.download = 'tideline-evening-reminder.ics';document.body.appendChild(a);a.click();
   setTimeout(() => {URL.revokeObjectURL(a.href);a.remove()}, 1000);
 }
 
@@ -509,7 +516,11 @@ const FN = {
   pin: a => {store.set('mine', store.get('mine', null) === a ? null : a);route(true)},
   close: (a, e) => {if(e.target.dataset.fn === 'close') closeSheet()},
   ics,
+  theme: () => {const l = document.documentElement.getAttribute('data-theme') === 'light';if(l) document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme', 'light');store.set('theme', l ? 'dark' : 'light');themeBtn();route(true)},
 };
+function themeBtn(){const b = $('#theme');if(!b) return;const l = document.documentElement.getAttribute('data-theme') === 'light';b.innerHTML = l ? icon.moon : icon.sun;b.setAttribute('aria-label', l ? 'Switch to dark mode' : 'Switch to light mode');b.dataset.fn = 'theme';
+  const m = document.querySelector('meta[name=theme-color]');if(m) m.setAttribute('content', l ? '#f3f6fa' : '#0a0f1c')}
+themeBtn();
 document.addEventListener('click', e => {
   const t = e.target.closest('.term');if(t){e.preventDefault();e.stopPropagation();openSheet(t.dataset.term);return}
   const b = e.target.closest('[data-fn]');if(b){FN[b.dataset.fn]?.(b.dataset.arg, e);return}

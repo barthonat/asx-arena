@@ -2,8 +2,8 @@
 // Each entry: label (what the screen says), was (the old or professional term), text (the explanation).
 window.GLOSS = {
   index: {label: 'Index fund', was: 'Benchmark · ASX 200 ETF (STW)',
-    text: 'A fund that simply holds Australia’s 200 biggest companies, bought once and never traded. It’s the yardstick: a model is only worth studying if it does better than doing nothing clever.'},
-  vsIndex: {label: 'vs index fund', was: 'Excess return · return vs ASX 200',
+    text: 'A fund that simply holds Australia’s 200 biggest companies, bought once and never traded. It’s the tideline: a model is only worth studying if it finishes above it, beating a fund that does nothing clever.'},
+  vsIndex: {label: 'vs the line', was: 'Excess return · return vs ASX 200 · vs index fund',
     text: 'How far ahead or behind the index fund a model is over the same period, in percentage points. +2.0 means it made 2% more of its starting money than the index fund did.'},
   drop: {label: 'Worst drop', was: 'Max drawdown',
     text: 'The biggest fall from a high point to a later low. A 20% worst drop means that, at its worst moment, $10,000 had shrunk to $8,000 from its peak. It’s how painful the ride felt.'},

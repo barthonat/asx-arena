@@ -1,4 +1,7 @@
-# ASX Model Arena
+# Tideline
+
+*Above the line, or below it.* Tideline (formerly ASX Model Arena) is a personal dashboard where practice portfolios are measured against the line set by an index fund.
+
 
 Sixteen paper-trading models (4 professional "roles" × 3 risk profiles, plus 4 news-reactive versions) each get a hypothetical $10,000 and trade the ASX 200 every day. A dashboard compares them day on day, week on week, month on month and year on year against an ASX 200 ETF, and shows every trade with its reasons, checks and source links.
 
