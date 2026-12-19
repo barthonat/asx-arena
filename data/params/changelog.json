@@ -1,0 +1,72 @@
+[
+ {
+  "date": "2026-12-19",
+  "model": "earnings-balanced",
+  "from": "default",
+  "to": "2026-12-19",
+  "from_params": {},
+  "to_params": {
+   "stop_mult": 1.5,
+   "review_mult": 2,
+   "jump": 0.04,
+   "window": 40
+  },
+  "reason": "Recommended change: 'stop_mult=1.5, review_mult=2, window=40' beat the current rules by 0.72 on the risk-adjusted score over the last 3 years, and re-tuning has helped this model on unseen years."
+ },
+ {
+  "date": "2026-12-19",
+  "model": "trend-conservative",
+  "from": "default",
+  "to": "2026-12-19",
+  "from_params": {},
+  "to_params": {
+   "stop_mult": 1.0,
+   "review_mult": 1,
+   "mom_top": 0.7,
+   "near_high": 0.25
+  },
+  "reason": "Recommended change: 'near_high=0.25' beat the current rules by 0.37 on the risk-adjusted score over the last 3 years, and re-tuning has helped this model on unseen years."
+ },
+ {
+  "date": "2026-12-19",
+  "model": "trend-aggressive",
+  "from": "default",
+  "to": "2026-12-19",
+  "from_params": {},
+  "to_params": {
+   "stop_mult": 1.5,
+   "review_mult": 1,
+   "mom_top": 0.8,
+   "near_high": 0.25
+  },
+  "reason": "Recommended change: 'stop_mult=1.5, mom_top=0.8, near_high=0.25' beat the current rules by 0.70 on the risk-adjusted score over the last 3 years, and re-tuning has helped this model on unseen years."
+ },
+ {
+  "date": "2026-12-19",
+  "model": "positioning-conservative",
+  "from": "default",
+  "to": "2026-12-19",
+  "from_params": {},
+  "to_params": {
+   "stop_mult": 1.5,
+   "review_mult": 2,
+   "short_max": 5.0,
+   "short_rise": 0.5
+  },
+  "reason": "Recommended change: 'stop_mult=1.5, review_mult=2' beat the current rules by 1.09 on the risk-adjusted score over the last 3 years, and re-tuning has helped this model on unseen years."
+ },
+ {
+  "date": "2026-12-19",
+  "model": "positioning-aggressive",
+  "from": "default",
+  "to": "2026-12-19",
+  "from_params": {},
+  "to_params": {
+   "stop_mult": 1.5,
+   "review_mult": 1,
+   "short_max": 3.0,
+   "short_rise": 0.25
+  },
+  "reason": "Recommended change: 'stop_mult=1.5, short_max=3.0, short_rise=0.25' beat the current rules by 0.53 on the risk-adjusted score over the last 3 years, and re-tuning has helped this model on unseen years."
+ }
+]
