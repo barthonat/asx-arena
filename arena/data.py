@@ -53,6 +53,16 @@ SEED_UNIVERSE = {
 # ----------------------------------------------------------------------------
 # helpers
 # ----------------------------------------------------------------------------
+def _yf_cache(yf):
+    """Give yfinance a private cache folder; its shared default can lock up
+    ('database is locked') when many tickers download in parallel."""
+    import tempfile
+    try:
+        yf.set_tz_cache_location(tempfile.mkdtemp(prefix="yf-cache-"))
+    except Exception:
+        pass
+
+
 def _get(url, params=None, timeout=20, retries=2):
     for attempt in range(retries + 1):
         try:
@@ -117,6 +127,7 @@ def fetch_universe() -> pd.DataFrame:
 # ----------------------------------------------------------------------------
 def fetch_prices(tickers, period="3y"):
     import yfinance as yf
+    _yf_cache(yf)
     df = yf.download(tickers, period=period, auto_adjust=True, group_by="column",
                      threads=True, progress=False)
     if df is None or df.empty:
@@ -153,6 +164,7 @@ FUND_FIELDS = ["returnOnEquity", "debtToEquity", "operatingCashflow", "netIncome
 
 def fetch_fundamentals(tickers, max_age_days=7):
     import yfinance as yf
+    _yf_cache(yf)
     path = config.HISTORY_DIR / "fundamentals_latest.json"
     saved = _read_json(path, {})
     asof = saved.get("_asof")
@@ -429,6 +441,7 @@ def fetch_rba_cash_rate():
 
 def fetch_macro():
     import yfinance as yf
+    _yf_cache(yf)
     out = {"markets": [], "links": MACRO_LINKS}
     for tk, label in MACRO_TICKERS.items():
         try:

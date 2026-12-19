@@ -29,6 +29,7 @@ import pandas as pd
 
 from . import config, report
 from .run import add_missing_models, load_states, save_states
+from .data import _yf_cache
 
 log = logging.getLogger("arena.intraday")
 SYD = ZoneInfo("Australia/Sydney")
@@ -153,6 +154,7 @@ def fetch_headlines(hours=3):
 def fetch_live_prices(tickers):
     """Latest (delayed) price and previous close, from Yahoo daily bars."""
     import yfinance as yf
+    _yf_cache(yf)
     df = yf.download(sorted(set(tickers)), period="5d", interval="1d", auto_adjust=True,
                      group_by="column", progress=False, threads=True)
     if df is None or df.empty:
