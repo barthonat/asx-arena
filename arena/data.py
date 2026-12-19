@@ -412,7 +412,9 @@ def _parse_rba(raw: bytes):
 
 
 def fetch_rba_cash_rate():
-    r = _get("https://www.rba.gov.au/statistics/tables/csv/f1.1-data.csv", retries=1)
+    # F1 is the daily table; F1.1 holds monthly averages (fallback only)
+    r = _get("https://www.rba.gov.au/statistics/tables/csv/f1-data.csv", retries=1) or \
+        _get("https://www.rba.gov.au/statistics/tables/csv/f1.1-data.csv", retries=1)
     if r is None:
         return None
     try:
