@@ -371,7 +371,7 @@ const noFollow = () => UI.sty === 'follow' && !follows().length ? `<div class="e
 /* ---------- today's headlines ---------- */
 function themeBlock(th, open){
   if(!th) return '';
-  return `<details class="theme"${open ? ' open' : ''}><summary>The bigger picture: ${esc(th.title)}</summary>
+  return `<details class="bigpic"${open ? ' open' : ''}><summary>The bigger picture: ${esc(th.title)}</summary>
     <p>${esc(th.world)}</p>
     <div class="chain">${(th.chain || []).map(x => `<span>${esc(x)}</span>`).join('<i>→</i>')}</div>
     <p><b class="pos">Often gain on the ASX:</b> ${esc(th.winners)}</p>
