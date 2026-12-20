@@ -6,6 +6,8 @@ on:
     # Each run loops until 1pm or 4:05pm Sydney; if one dies, the next hour restarts it.
     - cron: "50 22,23 * * 0-4"
     - cron: "50 0-5 * * 1-5"
+    # About 8:30am Sydney on weekdays: refresh market tiles with last night's US closes
+    - cron: "30 21 * * 0-4"
   workflow_dispatch:
     inputs:
       once:
@@ -45,8 +47,10 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           BACKFILL: ${{ inputs.backfill }}
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
           git config user.name "arena-bot"
           git config user.email "arena-bot@users.noreply.github.com"
-          if [ "${BACKFILL:-0}" != "0" ]; then python -m arena.intraday --backfill "$BACKFILL"; else
+          if [ "$SCHEDULE" = "30 21 * * 0-4" ]; then python -m arena.intraday --tiles;
+          elif [ "${BACKFILL:-0}" != "0" ]; then python -m arena.intraday --backfill "$BACKFILL"; else
           python -m arena.intraday ${{ inputs.once && '--once' || '' }} ${{ inputs.force && '--force' || '' }}; fi

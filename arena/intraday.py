@@ -271,6 +271,9 @@ def fetch_live_prices(tickers):
     return out, today
 
 
+LIVE_IN_SYDNEY = {"^AXJO", "AUDUSD=X", "GC=F", "CL=F", "HG=F", "TIO=F"}   # trade during Sydney hours
+
+
 def refresh_market_tiles(markets):
     """During trading, update the market backdrop tiles with delayed prices.
     Each tile gets `status`: "delayed" (moving today) or "close" (last close),
@@ -292,7 +295,7 @@ def refresh_market_tiles(markets):
         if len(sr) < 2:
             continue
         d = pd.Timestamp(sr.index[-1]).date().isoformat()
-        moving = d == now.date().isoformat() or d > m.get("date", "")
+        moving = d == now.date().isoformat() and m.get("ticker") in LIVE_IN_SYDNEY
         m.update(last=round(float(sr.iloc[-1]), 4), chg_1d=float(sr.iloc[-1] / sr.iloc[-2] - 1), date=d,
                  status="delayed" if moving else "close",
                  as_of=now.isoformat(timespec="minutes") if moving else m.get("as_of"))
@@ -664,9 +667,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true", help="run even if the ASX is closed")
     ap.add_argument("--once", action="store_true", help="one pass instead of looping through the session")
+    ap.add_argument("--tiles", action="store_true", help="only refresh the market tiles, then stop")
     ap.add_argument("--backfill", type=int, default=0, help="fill the news archive for this many past days, then stop")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if args.tiles:   # pre-open: pick up last night's US closes for the market tiles
+        p = config.SITE_DATA_DIR / "macro.json"
+        macro = json.loads(p.read_text()) if p.exists() else {}
+        refresh_market_tiles(macro.get("markets", []))
+        p.write_text(json.dumps(macro, default=str))
+        publish(f"Market tiles {datetime.now(SYD):%Y-%m-%d %H:%M}")
+        return 0
     if args.backfill:
         backfill_news(args.backfill)
         publish(f"News archive backfill ({args.backfill} days)")

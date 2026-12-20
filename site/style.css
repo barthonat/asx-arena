@@ -31,6 +31,7 @@ button{font:inherit;color:inherit}
 h1,h2,h3{margin:0;font-family:var(--f-display);font-weight:600;letter-spacing:-.015em}
 h1{font-size:17px}h2{font-size:19px;margin:22px 0 10px}h3{font-size:15px;margin:0 0 8px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+@media (min-width:1200px){.wrap{max-width:none;padding:0 28px}}
 
 /* top bar */
 .top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -257,3 +258,15 @@ button.chip{font:500 12px/1 var(--f-body);border:0;cursor:pointer;text-decoratio
 .fresh.live{color:var(--accent)}
 .fresh .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:4px;vertical-align:1px}
 .grp{display:flex;align-items:center;gap:8px;padding:10px 16px 2px;font-size:13.5px}
+
+/* wide screens: use the full width */
+@media (min-width:1200px){
+  .cols.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cols.news{grid-template-columns:1.5fr 1fr}
+  .tiles{grid-template-columns:repeat(9,minmax(0,1fr))}
+  .chartbox{height:340px}
+}
+@media (min-width:860px) and (max-width:1199px){
+  .cols.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cols.three>div:nth-child(3){grid-column:1 / -1}
+}
