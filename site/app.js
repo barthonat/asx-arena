@@ -188,10 +188,11 @@ async function load(){
 function fresh(){
   const c = clock(), N = M.news_watch;
   let h;
-  if(c.state === 'open' && N && N.date === c.date && N.prices_as_of) h = `<button class="chip now term" data-term="delayed"><span class="dot"></span>~20 min old · ${esc(N.prices_as_of)}</button>`;
+  if(c.state === 'open' && N && N.date === c.date && N.prices_as_of) h = `<button class="chip now term" data-term="delayed"><span class="dot"></span>Prices ~20 min old · ${esc(N.prices_as_of)}</button>`;
   else h = `<button class="chip term" data-term="closing" style="text-decoration:none">Closing prices · ${esc(fd(S.last_date))}</button>`;
-  $('#fresh').innerHTML = h + (S.data_source !== 'live' ? ' <span class="chip sell">Test data</span>' : '');
+  return h + (S.data_source !== 'live' ? ' <span class="chip sell">Test data</span>' : '');
 }
+function bellBtn(){const b = $('#bell');if(b) b.innerHTML = icon.bell}
 
 /* ---------- router ---------- */
 function route(keep){
@@ -199,12 +200,12 @@ function route(keep){
   const tab = {'': 'today', compare: 'compare', training: 'compare', mine: 'mine', model: 'mine', trade: 'mine', market: 'market'}[k] || '';
   document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('on', x.dataset.k === tab));
   charts.forEach(c => c.destroy());charts = [];
-  closeSheet();fresh();
+  closeSheet();bellBtn();
   const v = {'': today, compare, training, mine, market, about, model: () => modelView(a, b), trade: () => tradeView(a, b)}[k] || today;
   Promise.resolve().then(v).catch(err => {$('#app').innerHTML = `<div class="card empty"><b>Something went wrong showing this page.</b>${esc(err.message)}</div>`});
   if(keep !== true) window.scrollTo(0, 0);
 }
-const foot = () => `<div class="foot">A learning tool, not financial advice. No real money moves.<br><a href="#/about">How it works</a> · <a href="#/about/terms">What the words mean</a></div>`;
+const foot = () => `<div class="foot"><div style="margin-bottom:8px">${S ? fresh() : ''}</div>A learning tool, not financial advice. No real money moves.<br><a href="#/about">How it works</a> · <a href="#/about/terms">What the words mean</a></div>`;
 
 /* ================= TODAY ================= */
 function statusCard(){
@@ -413,8 +414,7 @@ function today(){
    </div><div>
      ${nextCard()}${movesCard()}
    </div><div>
-     ${portfoliosCard()}${mineCard()}${newsMini()}
-     <div class="card"><div class="row"><div class="grow"><b class="small">Get a nudge each evening</b><div class="tiny muted">Adds a weekday 8pm reminder to your calendar, when new plans are usually ready.</div></div><button class="btn" data-fn="ics">${icon.bell}Add</button></div></div>
+     ${portfoliosCard()}${mineCard()}
    </div></div>${foot()}`;
   fillMine().catch(() => {});fillAll().catch(() => {});fillTodayNews().catch(() => {});
 }
