@@ -734,7 +734,7 @@ function market(){
     if(!hs.length) return '<div class="empty" style="padding:12px">No headlines.</div>';
     const nav = pages > 1 ? `<div class="row between" style="padding:10px 16px"><button class="btn" data-fn="hpage" data-arg="${pg - 1}" ${pg === 0 ? 'disabled' : ''}>‹ Newer</button><span class="small muted">Page ${pg + 1} of ${pages} · ${hs.length} headlines</span><button class="btn" data-fn="hpage" data-arg="${pg + 1}" ${pg >= pages - 1 ? 'disabled' : ''}>Older ›</button></div>` : '';
     return hs.slice(pg * per, pg * per + per).map(h => headRow(h, imp)).join('') + nav})()}</div>`;
-  $('#app').innerHTML = `<div class="pagehead"><h2>News and market</h2></div>${tilesCard()}
+  $('#app').innerHTML = `<div class="pagehead"><h2>News</h2></div>
    <div class="cols news"><div>${hcard}</div><div>${nw}
    ${(M.links || []).length ? `<div class="card"><h3>Official sources</h3>${linksList(M.links.map(l => ({kind: 'Source', ...l})))}</div>` : ''}</div></div>${foot()}`;
 }
