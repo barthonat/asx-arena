@@ -151,6 +151,18 @@ def build_site(states, bench, live_start, md, out_dir=None, notes=None):
         detail["profile_info"] = prof.__dict__
         (out_dir / "models" / f"{mid}.json").write_text(json.dumps(detail, default=str))
     bm = period_returns(beq, live_start)
+    # ASX 200 price index (what Google and news sites quote: no dividends), same dates
+    price_index = []
+    ic = getattr(md, "index_close", None)
+    if ic is not None and len(bench["equity"]):
+        ic = ic.copy(); ic.index = [d.date().isoformat() if hasattr(d, "date") else str(d) for d in ic.index]
+        ic = ic[~ic.index.duplicated()].sort_index().ffill()
+        price_index = [[d, round(float(ic.asof(d)), 2)] for d, _ in bench["equity"] if ic.index[0] <= d]
+    else:
+        try:
+            price_index = json.loads((out_dir / "summary.json").read_text())["benchmark"].get("price_index", [])
+        except Exception:
+            price_index = []
     summary = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="minutes"),
         "data_source": md.source, "live_start": live_start,
@@ -160,6 +172,8 @@ def build_site(states, bench, live_start, md, out_dir=None, notes=None):
         "horizon": config.PREDICTION_HORIZON,
         "benchmark": {"name": "ASX 200 ETF (STW), bought and held", "returns": bm,
                       "max_drawdown": max_drawdown(beq), "equity": bench["equity"],
+                      "includes_dividends": True, "price_index": price_index,
+                      "price_index_name": "S&P/ASX 200 price index (points, no dividends)",
                       "volatility": volatility(beq)},
         "roles": config.ROLES, "profiles": [p.__dict__ for p in config.PROFILES],
         "models": models, "notes": notes or [],

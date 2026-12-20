@@ -203,10 +203,17 @@ def write_history(curves, keys, bench, store, md):
             continue
         c = curves[sid].reindex(bench.index).ffill()
         models[mid] = {"rules_version": version, "rules": label(full, role), "values": [round(float(v), 2) for v in c.values]}
+    ic = getattr(md, "index_close", None)
+    idx_price = ([None if pd.isna(v) else round(float(v), 2) for v in ic.reindex(bench.index).ffill().values]
+                 if ic is not None else [])
     out = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="minutes"), "data_source": md.source,
            "kind": "simulated", "start_cash": config.START_CASH,
            "note": "Simulated with each model's current rules on past prices. Flattered: only today's ASX 200 members, and Quality & Value uses today's company figures.",
-           "dates": dates, "index": [round(float(v), 2) for v in bench.values], "models": models}
+           "dates": dates, "index": [round(float(v), 2) for v in bench.values],
+           "index_includes_dividends": True,
+           "index_note": "Index fund = STW bought and held with dividends reinvested (before franking credits). "
+                         "index_price = the S&P/ASX 200 price index in points, which is what Google and news sites quote; it leaves dividends out.",
+           "index_price": idx_price, "models": models}
     p = config.SITE_DATA_DIR / "history.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, separators=(",", ":")))
