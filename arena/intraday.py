@@ -739,10 +739,25 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true", help="run even if the ASX is closed")
     ap.add_argument("--once", action="store_true", help="one pass instead of looping through the session")
+    ap.add_argument("--headlines", action="store_true", help="only save the latest headlines, then stop")
     ap.add_argument("--tiles", action="store_true", help="only refresh the market tiles, then stop")
     ap.add_argument("--backfill", type=int, default=0, help="fill the news archive for this many past days, then stop")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if args.headlines:   # out-of-hours headline check (the news watch covers trading hours)
+        now = datetime.now(SYD)
+        if market_open(now) and not args.force:
+            log.info("Market open: the news watch is collecting headlines.")
+            return 0
+        heads = fetch_headlines(hours=6)
+        by_day = {}
+        for h in heads:
+            by_day.setdefault(h.get("date") or now.date().isoformat(), []).append(h)
+        for day, hs in sorted(by_day.items()):
+            archive_news(day, hs)
+        log.info("Saved %d headlines", len(heads))
+        publish(f"Headlines {now:%Y-%m-%d %H:%M}")
+        return 0
     if args.tiles:   # pre-open: pick up last night's US closes for the market tiles
         p = config.SITE_DATA_DIR / "macro.json"
         macro = json.loads(p.read_text()) if p.exists() else {}

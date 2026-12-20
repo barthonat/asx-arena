@@ -1,0 +1,33 @@
+name: Headlines (every 30 minutes outside trading hours)
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # save headlines
+  actions: write    # ask the publish workflow to redeploy the page
+
+concurrency:
+  group: headlines
+  cancel-in-progress: true
+
+jobs:
+  headlines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Save the latest headlines
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "arena-bot"
+          git config user.email "arena-bot@users.noreply.github.com"
+          python -m arena.intraday --headlines

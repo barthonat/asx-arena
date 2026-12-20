@@ -772,9 +772,9 @@ function market(){
   const ds = NEWS.days || [], di = ds.indexOf(NEWS.day);
   const dayPick = ds.length ? `<div class="row" style="gap:8px;padding:0 16px 10px;flex-wrap:wrap">
     <button class="btn" data-fn="newsDay" data-arg="${esc(ds[di + 1] || '')}" ${di < 0 || di >= ds.length - 1 ? 'disabled' : ''} aria-label="Previous day">‹</button>
-    <input type="date" class="datein" data-newsdate="1" value="${esc(NEWS.day || '')}" min="${esc(ds.at(-1))}" max="${esc(ds[0])}" aria-label="Pick a day">
+    <label class="datewrap"><span class="datein">${NEWS.day === c.date ? 'Today' : NEWS.day === addDays(c.date, -1) ? 'Yesterday' : esc(fd(NEWS.day))} ▾</span><input type="date" data-newsdate="1" value="${esc(NEWS.day || '')}" min="${esc(ds.at(-1))}" max="${esc(ds[0])}" aria-label="Pick a day"></label>
     <button class="btn" data-fn="newsDay" data-arg="${esc(ds[di - 1] || '')}" ${di <= 0 ? 'disabled' : ''} aria-label="Next day">›</button>
-    ${di > 0 ? `<button class="chip" data-fn="newsDay" data-arg="${esc(ds[0])}">Back to today</button>` : `<span class="small muted">${NEWS.day === c.date ? 'Today' : ''}</span>`}
+    ${di > 0 ? `<button class="chip" data-fn="newsDay" data-arg="${esc(ds[0])}">Back to today</button>` : ''}
     <span class="tiny muted">${ds.length} days saved</span></div>` : '';
   const imp = x => x > 0 ? `<span class="chip buy">+${x}</span>` : x < 0 ? `<span class="chip sell">${x}</span>` : '<span class="chip">0</span>';
   const lab = {halt: ['warn', 'Trading halt'], bad: ['sell', 'Bad news'], good: ['buy', 'Good news'], neutral: ['', 'Neutral']};
