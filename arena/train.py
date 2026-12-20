@@ -188,6 +188,31 @@ def adopt(report, store, today):
     return changes
 
 
+def write_history(curves, keys, bench, store, md):
+    """One daily track record per live model, using the rules it uses now, plus
+    the index fund. The dashboard joins live results onto the end of these."""
+    dates = [d.date().isoformat() for d in bench.index]
+    models = {}
+    for mid in config.MODEL_IDS:
+        role, pid = mid.split("-")
+        base = f"{role}-{config.REACTIVE_BASE.get(pid, pid)}"
+        overrides, version = pstore.for_model(store, mid)
+        full = signals.params_for(role, overrides)
+        sid = next((sid for sid, (m, p) in keys.items() if m == base and all(full.get(k) == v for k, v in p.items())), None)
+        if sid is None:
+            continue
+        c = curves[sid].reindex(bench.index).ffill()
+        models[mid] = {"rules_version": version, "rules": label(full, role), "values": [round(float(v), 2) for v in c.values]}
+    out = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="minutes"), "data_source": md.source,
+           "kind": "simulated", "start_cash": config.START_CASH,
+           "note": "Simulated with each model's current rules on past prices. Flattered: only today's ASX 200 members, and Quality & Value uses today's company figures.",
+           "dates": dates, "index": [round(float(v), 2) for v in bench.values], "models": models}
+    p = config.SITE_DATA_DIR / "history.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(out, separators=(",", ":")))
+    log.info("History written: %d models, %d days", len(models), len(dates))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--adopt", action="store_true", help="update live rules where justified")
@@ -225,6 +250,7 @@ def main(argv=None):
         ],
         "models": report,
     }
+    write_history(curves, keys, bench, pstore.load(), md)
     for p in (config.SITE_DATA_DIR / "training.json", config.DATA_DIR / "params" / "training_report.json"):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(out, default=float))

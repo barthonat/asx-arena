@@ -121,6 +121,8 @@ def test_training_walk_forward(tmp_path, monkeypatch):
     monkeypatch.setattr(synthetic, "make", (lambda orig: (lambda n_days=1500, **k: orig(n_stocks=40, n_days=1500)))(synthetic.make))
     assert train.main(["--synthetic", "--adopt"]) == 0
     r = json.loads((tmp_path / "site" / "training.json").read_text())
+    h = json.loads((tmp_path / "site" / "history.json").read_text())
+    assert len(h["models"]) == len(config.MODEL_IDS) and len(h["index"]) == len(h["dates"])
     assert r["test_years"] and len(r["models"]) == 12
     for m in r["models"]:
         for y in m["years"]:
