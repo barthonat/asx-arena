@@ -748,6 +748,10 @@ def main(argv=None):
         macro = json.loads(p.read_text()) if p.exists() else {}
         refresh_market_tiles(macro.get("markets", []))
         p.write_text(json.dumps(macro, default=str))
+        try:   # overnight and early-morning headlines for today's news page
+            archive_news(datetime.now(SYD).date().isoformat(), fetch_headlines(hours=12))
+        except Exception as e:
+            log.warning("Morning headlines failed: %s", e)
         publish(f"Market tiles {datetime.now(SYD):%Y-%m-%d %H:%M}")
         return 0
     if args.backfill:
