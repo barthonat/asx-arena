@@ -220,10 +220,10 @@ _BY_ID = {t["id"]: t for t in THEMES}
 
 def match(title: str, limit=2):
     """Ids of the themes a headline touches, most specific first."""
-    t = " " + title.lower() + " "
+    t = title.lower()
     out = []
     for th in THEMES:
-        if any(k in t for k in th["keys"]):
+        if any(re.search(r"(?<![a-z])" + re.escape(k.strip(" -")) + r"(?![a-z])", t) for k in th["keys"]):
             out.append(th["id"])
         if len(out) >= limit:
             break
