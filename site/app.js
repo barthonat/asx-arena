@@ -549,11 +549,27 @@ function hl(hs, imp){
   const row = h => `<div class="item" style="cursor:default">${h.image && /^https:\/\//.test(h.image) ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none">` : ''}<span class="main"><a href="${esc(safeUrl(h.url))}" target="_blank" rel="noopener noreferrer" class="t" style="font-weight:500">${esc(h.title)}</a><span class="d" style="display:block">${h.date ? esc(fd(h.date)) + ', ' : ''}${esc(h.time)}${h.source ? ' · ' + esc(h.source) : ''} · ${esc(h.topic)}${h.read && h.read.reason ? ' · ' + esc(h.read.reason) : ''}</span></span>${imp(h.read ? h.read.impact : 0)}</div>`;
   const sig = hs.filter(h => h.read && h.read.impact), quiet = hs.filter(h => !(h.read && h.read.impact));
   if(!hs.length) return '<div class="empty" style="padding:12px">No headlines.</div>';
+  if(!sig.length) return quiet.map(row).join('');
   return (sig.sort((a, b) => Math.abs(b.read.impact) - Math.abs(a.read.impact)).map(row).join('') || '<div class="small muted" style="padding:4px 16px 10px">None looked likely to move the market.</div>')
     + (quiet.length ? `<details class="x"><summary><span class="main grow small muted">${quiet.length} headline${quiet.length > 1 ? 's' : ''} with no likely effect</span>${icon.chev}</summary>${quiet.map(row).join('')}</details>` : '');
 }
+const NEWS = {days: null, cache: {}, day: null};
+function loadNews(day){
+  const go = d => {if(!d || NEWS.cache[d]) return Promise.resolve();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return Promise.resolve();
+    return getJSON('data/news/' + d + '.json').then(j => {NEWS.cache[d] = j}).catch(() => {NEWS.cache[d] = {headlines: []}})};
+  const p = NEWS.days ? Promise.resolve() : getJSON('data/news/index.json').then(j => {NEWS.days = (j.days || []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d))}).catch(() => {NEWS.days = []});
+  return p.then(() => {NEWS.day = day || NEWS.day || NEWS.days[0] || null;return go(NEWS.day)}).then(() => {if((location.hash || '').startsWith('#/market')) route(true)});
+}
+function newsDayHeads(N){
+  const d = NEWS.day, j = d && NEWS.cache[d];
+  if(j) return j.headlines || [];
+  return N ? (N.headlines || []) : [];
+}
 function market(){
   const N = M.news_watch, c = clock(), r = M.rba_cash_rate;
+  if(NEWS.days === null || (NEWS.day && !NEWS.cache[NEWS.day])) loadNews();
+  const dayPick = (NEWS.days || []).length ? `<div class="chips" style="padding:0 16px 10px;display:flex;gap:6px;flex-wrap:wrap">${NEWS.days.slice(0, 10).map(d => `<button class="chip${d === NEWS.day ? ' live' : ''}" data-fn="newsDay" data-arg="${esc(d)}">${d === c.date ? 'Today' : esc(fd(d))}</button>`).join('')}</div>` : '';
   const imp = x => x > 0 ? `<span class="chip buy">+${x}</span>` : x < 0 ? `<span class="chip sell">${x}</span>` : '<span class="chip">0</span>';
   const lab = {halt: ['warn', 'Trading halt'], bad: ['sell', 'Bad news'], good: ['buy', 'Good news'], neutral: ['', 'Neutral']};
   const nw = !N ? `<div class="card empty"><b>No news checks recorded yet</b>The news watch runs during ASX trading hours.</div>` : `
@@ -562,7 +578,7 @@ function market(){
      <p class="tiny muted" style="margin:6px 0 0">Only the four “+ news” models act during the day. The rest read the same news at the evening review. Headlines are read by ${esc(N.reader)}.</p></div>
    <div class="card tight"><h3>What the news models did</h3>${(N.actions || []).map(a => `<a class="item" href="#/model/${esc(a.model)}"><span class="code">${esc(a.code)}</span><span class="main"><span class="t">${esc(a.action)} ${esc(a.code)}</span><span class="d" style="display:block">${esc(a.why)}</span><span class="chips">${chip.now(a.time)}<span class="chip">${esc((S.models.find(x => x.id === a.model) && mname(S.models.find(x => x.id === a.model))) || a.model)}</span></span></span></a>`).join('') || '<div class="empty" style="padding:12px">No reactions.</div>'}</div>
    <div class="card tight"><h3>Announcements from companies the models own or watch</h3>${(N.announcements || []).map(a => {const l = lab[a.label] || ['', a.label];return `<div class="item" style="cursor:default"><span class="code">${esc(a.code)}</span><span class="main"><a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer" class="t">${esc(a.headline)}</a>${a.reason ? `<span class="d" style="display:block">${esc(a.reason)}</span>` : ''}</span><span class="chip ${l[0]}">${esc(l[1])}</span></div>`}).join('') || '<div class="empty" style="padding:12px">None so far.</div>'}</div>
-   <div class="card tight"><h3>Market headlines <span class="grow"></span><span class="tiny muted">${T('impact')}</span></h3>${hl(N.headlines || [], imp)}</div>`;
+   <div class="card tight"><h3>Market headlines <span class="grow"></span><span class="tiny muted">${T('impact')}</span></h3>${dayPick}${hl(newsDayHeads(N), imp)}</div>`;
   $('#app').innerHTML = `<div class="pagehead"><h2>News and market</h2></div>${nw}
    <h2>Market backdrop</h2><p class="tiny muted" style="margin-top:-6px">${T('closing', 'Closing prices')} · ${esc(fd((M.markets || [])[0]?.date || S.last_date))}</p>
    ${r ? `<div class="card"><div class="row between"><span>RBA cash rate</span><b style="font-size:20px">${r.value}%</b></div><div class="tiny muted">${esc(r.direction)}; was ${r.previous}% before ${esc(fd(r.date))}</div></div>` : ''}
@@ -613,6 +629,7 @@ const FN = {
   setCRisk: a => {UI.crisk = a;route(true)},
   setTx: a => {UI.txf = a;UI.txn = 60;route(true)},
   more: () => {UI.txn += 60;route(true)},
+  newsDay: a => {NEWS.day = a;loadNews(a)},
   pin: a => {store.set('mine', store.get('mine', null) === a ? null : a);route(true)},
   close: (a, e) => {if(e.target.dataset.fn === 'close') closeSheet()},
   ics,
