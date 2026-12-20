@@ -672,7 +672,13 @@ function newsDayHeads(N){
 function market(){
   const N = M.news_watch, c = clock(), r = M.rba_cash_rate;
   if(NEWS.days === null || (NEWS.day && !NEWS.cache[NEWS.day])) loadNews();
-  const dayPick = (NEWS.days || []).length ? `<div class="chips styf">${NEWS.days.slice(0, 60).map(d => `<button class="chip${d === NEWS.day ? ' live' : ''}" data-fn="newsDay" data-arg="${esc(d)}">${d === c.date ? 'Today' : esc(fd(d))}</button>`).join('')}</div>` : '';
+  const ds = NEWS.days || [], di = ds.indexOf(NEWS.day);
+  const dayPick = ds.length ? `<div class="row" style="gap:8px;padding:0 16px 10px;flex-wrap:wrap">
+    <button class="btn" data-fn="newsDay" data-arg="${esc(ds[di + 1] || '')}" ${di < 0 || di >= ds.length - 1 ? 'disabled' : ''} aria-label="Previous day">‹</button>
+    <input type="date" class="datein" data-newsdate="1" value="${esc(NEWS.day || '')}" min="${esc(ds.at(-1))}" max="${esc(ds[0])}" aria-label="Pick a day">
+    <button class="btn" data-fn="newsDay" data-arg="${esc(ds[di - 1] || '')}" ${di <= 0 ? 'disabled' : ''} aria-label="Next day">›</button>
+    ${di > 0 ? `<button class="chip" data-fn="newsDay" data-arg="${esc(ds[0])}">Back to today</button>` : `<span class="small muted">${NEWS.day === c.date ? 'Today' : ''}</span>`}
+    <span class="tiny muted">${ds.length} days saved</span></div>` : '';
   const imp = x => x > 0 ? `<span class="chip buy">+${x}</span>` : x < 0 ? `<span class="chip sell">${x}</span>` : '<span class="chip">0</span>';
   const lab = {halt: ['warn', 'Trading halt'], bad: ['sell', 'Bad news'], good: ['buy', 'Good news'], neutral: ['', 'Neutral']};
   const nw = !N ? `<div class="card empty"><b>No news checks recorded yet</b>The news watch runs during ASX trading hours.</div>` : `
@@ -682,7 +688,7 @@ function market(){
    <div class="card tight"><h3>What the news models did</h3>${(N.actions || []).map(a => `<a class="item" href="#/model/${esc(a.model)}"><span class="code">${esc(a.code)}</span><span class="main"><span class="t">${esc(a.action)} ${esc(a.code)}</span><span class="d" style="display:block">${esc(a.why)}</span><span class="chips">${chip.now(a.time)}<span class="chip">${esc((S.models.find(x => x.id === a.model) && mname(S.models.find(x => x.id === a.model))) || a.model)}</span></span></span></a>`).join('') || '<div class="empty" style="padding:12px">No reactions.</div>'}</div>
    <div class="card tight"><h3>Announcements from companies the models own or watch</h3>${(N.announcements || []).map(a => {const l = lab[a.label] || ['', a.label];return `<div class="item" style="cursor:default"><span class="code">${esc(a.code)}</span><span class="main"><a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer" class="t">${esc(a.headline)}</a>${a.reason ? `<span class="d" style="display:block">${esc(a.reason)}</span>` : ''}</span><span class="chip ${l[0]}">${esc(l[1])}</span></div>`}).join('') || '<div class="empty" style="padding:12px">None so far.</div>'}</div>
 `;
-  const hcard = `<div class="card tight" id="hcard"><h3>Market headlines <span class="grow"></span><span class="tiny muted">${T('impact')}</span></h3>${dayPick}${headSort()}<div class="tiny muted" style="padding:0 16px 8px">Tap a score to see why the model reads it that way.</div>${(() => {
+  const hcard = `<div class="card tight" id="hcard"><h3>Market headlines <span class="grow"></span><span class="tiny muted">${T('impact')}</span></h3>${dayPick}${headSort()}<div class="tiny muted" style="padding:0 16px 8px"><span class="hov">Hover over</span><span class="tap">Tap</span> a score to see why the model reads it that way.</div>${(() => {
     const hs = sortHeads(newsDayHeads(N)), per = 20, pages = Math.max(1, Math.ceil(hs.length / per)), pg = Math.min(NEWS.page || 0, pages - 1);
     if(!hs.length) return '<div class="empty" style="padding:12px">No headlines.</div>';
     const nav = pages > 1 ? `<div class="row between" style="padding:10px 16px"><button class="btn" data-fn="hpage" data-arg="${pg - 1}" ${pg === 0 ? 'disabled' : ''}>‹ Newer</button><span class="small muted">Page ${pg + 1} of ${pages} · ${hs.length} headlines</span><button class="btn" data-fn="hpage" data-arg="${pg + 1}" ${pg >= pages - 1 ? 'disabled' : ''}>Older ›</button></div>` : '';
@@ -735,7 +741,7 @@ const FN = {
   setCRisk: a => {UI.crisk = a;route(true)},
   setTx: a => {UI.txf = a;UI.txn = 60;route(true)},
   more: () => {UI.txn += 60;route(true)},
-  newsDay: a => {NEWS.day = a;NEWS.page = 0;loadNews(a)},
+  newsDay: a => {if(!a) return;NEWS.day = a;NEWS.page = 0;loadNews(a)},
   setSty: a => {UI.sty = a;store.set('sty2', a);route(true)},
   pin: a => {const f = follows(), on = f.includes(a), nf = on ? f.filter(x => x !== a) : f.concat([a]);store.set('follows', nf);
     if(!on) store.set('mine', a);else if(store.get('mine', null) === a) store.set('mine', nf.at(-1) || null);route(true)},
@@ -757,6 +763,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {if(e.key === 'Escape') closeSheet()});
 document.addEventListener('change', e => {
+  if(e.target.dataset && e.target.dataset.newsdate){
+    const v = e.target.value, ds = NEWS.days || [];if(!v || !ds.length) return;
+    const pick = ds.includes(v) ? v : (ds.find(d => d <= v) || ds.at(-1));   // nearest saved day on or before
+    NEWS.day = pick;NEWS.page = 0;loadNews(pick);return;
+  }
   const k = e.target.dataset && e.target.dataset.cust;if(!k || !e.target.value) return;
   const c = {...UI.custom, [k]: e.target.value};
   if(c.from > c.to){if(k === 'from') c.to = c.from;else c.from = c.to}

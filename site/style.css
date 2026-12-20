@@ -287,3 +287,14 @@ button.chip{font:500 12px/1 var(--f-body);border:0;cursor:pointer;text-decoratio
   .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
 }
 @media (min-width:860px) and (max-width:1199px){.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}}
+
+.datein{background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px;color-scheme:dark}
+[data-theme=light] .datein{color-scheme:light}
+/* phones: no hover, so show a "Why" hint on the score and use tap */
+.tap{display:none}
+@media (hover:none){
+  .hov{display:none}.tap{display:inline}
+  .whybtn{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+  .whybtn::after{content:"Why?";font-size:10.5px;color:var(--accent)}
+  .hrow.open .whybtn::after{content:"Hide"}
+}
