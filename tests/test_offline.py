@@ -153,3 +153,20 @@ def test_news_archive(tmp_path, monkeypatch):
     day = json.loads((tmp_path / "news" / "2026-12-21.json").read_text())
     assert [h["title"] for h in day["headlines"]] == ["B", "A"] and day["actions"]
     assert json.loads((tmp_path / "news" / "index.json").read_text())["days"] == ["2026-12-21"]
+
+
+def test_fresh_start_mode(tmp_path, monkeypatch):
+    import json
+    from arena import config, run
+    monkeypatch.setattr(config, "STATE_DIR", tmp_path / "state")
+    monkeypatch.setattr(config, "FRESH_STATE_DIR", tmp_path / "state_fresh")
+    monkeypatch.setattr(config, "SITE_DATA_DIR", tmp_path / "site")
+    assert run.main(["--synthetic", "--synthetic-days", "400"]) == 0
+    fm, fs, fb = run.load_states(config.FRESH_STATE_DIR)
+    assert fm["mode"] == "fresh"
+    # every model starts with cash only, and most queue first orders for the next open
+    assert all(s["positions"] == {} and s["cash"] == config.START_CASH for s in fs.values())
+    assert sum(1 for s in fs.values() if s["pending"]) >= 8
+    summ = json.loads((tmp_path / "site" / "fresh" / "summary.json").read_text())
+    assert len(summ["models"]) == len(config.MODEL_IDS)
+    assert not (tmp_path / "site" / "fresh" / "macro.json").exists()

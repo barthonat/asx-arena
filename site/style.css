@@ -315,3 +315,7 @@ details.bigpic p{margin:8px 0 0}
 .chain i{font-style:normal;color:var(--accent)}
 .hrow .why{cursor:pointer}
 .hrow .why:hover .more{text-decoration:underline}
+
+.modebtn{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.modebtn::before{content:"⇄ ";color:var(--accent)}
+.modebtn.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}

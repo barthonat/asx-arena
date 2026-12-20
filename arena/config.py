@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 STATE_DIR = DATA_DIR / "state"
+FRESH_STATE_DIR = DATA_DIR / "state_fresh"   # "Fresh start" mode: same models, $10,000 cash from the live start
 HISTORY_DIR = DATA_DIR / "history"
 SNAPSHOT_DIR = DATA_DIR / "snapshots"
 SITE_DATA_DIR = ROOT / "site" / "data"

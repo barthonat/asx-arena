@@ -536,6 +536,7 @@ class Watch:
         if self.meta is None:
             raise SystemExit("No saved state yet; the evening run must happen first")
         add_missing_models(self.states)
+        self.fmeta, self.fstates, self.fbench = load_states(config.FRESH_STATE_DIR)
         self.today = datetime.now(SYD).date().isoformat()
         self.seen_p = config.HISTORY_DIR / "intraday_seen.json"
         seen = json.loads(self.seen_p.read_text()) if self.seen_p.exists() else []
@@ -556,7 +557,7 @@ class Watch:
     # which stocks to watch
     def watch_sets(self):
         priority, everything, names = set(), set(), {}
-        for s in self.states.values():
+        for s in list(self.states.values()) + list((self.fstates or {}).values()):
             react_model = s["profile"] in config.REACTIVE_BASE
             for t in s["positions"]:
                 everything.add(t)
@@ -649,6 +650,10 @@ class Watch:
             idx = self.prices.get(config.INDEX, {}).get("chg") if live else None
             acts, self.shock = react(self.states, self.prices if live else {}, self.today, new_anns,
                                      self.headlines, idx, self.prices.get(config.BENCHMARK, {}).get("price"), names)
+            if self.fstates:
+                facts, _ = react(self.fstates, self.prices if live else {}, self.today, new_anns,
+                                 self.headlines, idx, self.prices.get(config.BENCHMARK, {}).get("price"), names)
+                acts = acts + [{**a, "mode": "fresh"} for a in facts]
             if acts:
                 stamp = datetime.now(SYD).strftime("%H:%M")
                 self.actions += [{**a, "time": stamp} for a in acts]
@@ -657,9 +662,9 @@ class Watch:
             return changed, bool(acts)
         return changed, False
 
-    def model_today(self):
+    def model_today(self, states=None):
         out = {}
-        for mid, s in self.states.items():
+        for mid, s in (states if states is not None else self.states).items():
             eq = s["cash"]
             for t, p in s["positions"].items():
                 last = self.prices.get(t, {}).get("price")
@@ -684,6 +689,7 @@ class Watch:
             "headlines": sorted(self.day_headlines, key=lambda h: h.get("published", h.get("time", "")), reverse=True)[:80],
             "announcements": self.anns_today, "actions": self.actions,
             "model_today": self.model_today() if self.pdate else {},
+            "model_today_fresh": self.model_today(self.fstates) if (self.pdate and self.fstates) else {},
             "intervals": {"announcements_min": self.ANN_EVERY // 60, "prices_min": self.PRICE_EVERY // 60,
                           "headlines_min": self.HEAD_EVERY // 60},
         }
@@ -693,6 +699,12 @@ class Watch:
         prev = json.loads(summary_p.read_text()) if summary_p.exists() else {}
         md = SimpleNamespace(source="live", fundamentals_asof=prev.get("fundamentals_asof", ""), macro=self.macro)
         report.build_site(self.states, self.bench, self.meta["live_start"], md, notes=prev.get("notes"))
+        if self.fstates:
+            save_states(self.fmeta, self.fstates, self.fbench, config.FRESH_STATE_DIR)
+            fprev_p = config.SITE_DATA_DIR / "fresh" / "summary.json"
+            fprev = json.loads(fprev_p.read_text()) if fprev_p.exists() else {}
+            report.build_site(self.fstates, self.fbench, self.fmeta["live_start"], md,
+                              out_dir=config.SITE_DATA_DIR / "fresh", notes=fprev.get("notes"), write_macro=False)
 
 
 def publish(message):

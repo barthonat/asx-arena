@@ -123,7 +123,7 @@ def learning(preds):
     return out
 
 
-def build_site(states, bench, live_start, md, out_dir=None, notes=None):
+def build_site(states, bench, live_start, md, out_dir=None, notes=None, write_macro=True):
     out_dir = out_dir or config.SITE_DATA_DIR
     (out_dir / "models").mkdir(parents=True, exist_ok=True)
     beq = _series(bench["equity"])
@@ -183,4 +183,5 @@ def build_site(states, bench, live_start, md, out_dir=None, notes=None):
         "fundamentals_asof": md.fundamentals_asof,
     }
     (out_dir / "summary.json").write_text(json.dumps(summary, default=str))
-    (out_dir / "macro.json").write_text(json.dumps(md.macro or {}, default=str))
+    if write_macro:
+        (out_dir / "macro.json").write_text(json.dumps(md.macro or {}, default=str))

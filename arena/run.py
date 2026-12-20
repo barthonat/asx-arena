@@ -24,23 +24,60 @@ from .engine import Arena, new_benchmark, new_state
 log = logging.getLogger("arena")
 
 
-def load_states():
-    meta_p = config.STATE_DIR / "meta.json"
+def load_states(state_dir=None):
+    d = state_dir or config.STATE_DIR
+    meta_p = d / "meta.json"
     if not meta_p.exists():
         return None, None, None
     meta = json.loads(meta_p.read_text())
-    states = {mid: json.loads((config.STATE_DIR / f"{mid}.json").read_text()) for mid in config.MODEL_IDS
-              if (config.STATE_DIR / f"{mid}.json").exists()}
-    bench = json.loads((config.STATE_DIR / "benchmark.json").read_text())
+    states = {mid: json.loads((d / f"{mid}.json").read_text()) for mid in config.MODEL_IDS
+              if (d / f"{mid}.json").exists()}
+    bench = json.loads((d / "benchmark.json").read_text())
     return meta, states, bench
 
 
-def save_states(meta, states, bench):
-    config.STATE_DIR.mkdir(parents=True, exist_ok=True)
+def save_states(meta, states, bench, state_dir=None):
+    d = state_dir or config.STATE_DIR
+    d.mkdir(parents=True, exist_ok=True)
     for mid, s in states.items():
-        (config.STATE_DIR / f"{mid}.json").write_text(json.dumps(s, default=str))
-    (config.STATE_DIR / "benchmark.json").write_text(json.dumps(bench))
-    (config.STATE_DIR / "meta.json").write_text(json.dumps(meta, indent=1))
+        (d / f"{mid}.json").write_text(json.dumps(s, default=str))
+    (d / "benchmark.json").write_text(json.dumps(bench))
+    (d / "meta.json").write_text(json.dumps(meta, indent=1))
+
+
+def run_fresh(md, arena, live_start):
+    """Fresh-start mode: the same 16 models (same rules, same history for their
+    decisions) but each starts with $10,000 cash and no shares. On the evening it
+    is created, every model does a full review on that day's close; its orders fill
+    at the next open. After that it trades on the same timetable as the main set."""
+    dates = md.dates
+    last_i = len(dates) - 1
+    meta, states, bench = load_states(config.FRESH_STATE_DIR)
+    if meta is None:
+        seed_day = dates[last_i].date().isoformat()
+        states = {mid: new_state(mid) for mid in config.MODEL_IDS}
+        pstore.apply(states, seed_day)
+        for s in states.values():
+            s["equity"].append([seed_day, config.START_CASH, config.START_CASH])
+            arena.decide(s, last_i)            # first full review; orders fill at the next open
+            s["last_date"] = seed_day
+        bench = new_benchmark()
+        bench["equity"].append([seed_day, config.START_CASH])   # buys at the next open
+        bench["last_date"] = seed_day
+        nxt = (dates[last_i] + timedelta(days=1)).date().isoformat()
+        meta = {"mode": "fresh", "seeded_on": seed_day, "live_start": max(nxt, live_start),
+                "created": date.today().isoformat(), "source": md.source}
+        log.info("Fresh start created on %s's close: %d orders queued for the next open", seed_day,
+                 sum(len(s["pending"]) for s in states.values()))
+    else:
+        add_missing_models(states)
+        pstore.apply(states, dates[-1].date().isoformat())
+        last = pd.Timestamp(next(iter(states.values()))["last_date"])
+        newer = [i for i, d in enumerate(dates) if d > last]
+        if newer:
+            arena.run(states, bench, newer[0], last_i)
+    save_states(meta, states, bench, config.FRESH_STATE_DIR)
+    return meta, states, bench
 
 
 def add_missing_models(states):
@@ -157,6 +194,14 @@ def main(argv=None):
     notes.append("Replay results use today's ASX 200 members, so companies that collapsed and left the index are missing "
                  "(survivorship bias). Treat replay as optimistic; only live results are a fair test.")
     report.build_site(states, bench, meta["live_start"], md, notes=notes)
+    try:
+        fmeta, fstates, fbench = run_fresh(md, arena, meta["live_start"])
+        report.build_site(fstates, fbench, fmeta["live_start"], md, out_dir=config.SITE_DATA_DIR / "fresh",
+                          notes=[f"Fresh start: every model began with $10,000 in cash and placed its first orders on "
+                                 f"{fmeta['seeded_on']}'s close, filled at the next open. Everything here is live."],
+                          write_macro=False)
+    except Exception as e:
+        log.exception("Fresh-start mode failed (main results are unaffected): %s", e)
     log.info("Dashboard data written to %s", config.SITE_DATA_DIR)
     return 0
 

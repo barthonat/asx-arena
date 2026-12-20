@@ -12,7 +12,7 @@ let S = null, M = {}, charts = [], ALL = null, THEMES = {};
 const cache = {};
 const store = {get(k, d){try{const v = localStorage.getItem('arena.' + k);return v == null ? d : JSON.parse(v)}catch(e){return d}},
   set(k, v){try{localStorage.setItem('arena.' + k, JSON.stringify(v))}catch(e){}}};
-const UI = {risk: store.get('risk', 'balanced'), period: store.get('period', 'Y'), custom: store.get('custom', {}), sort: 'ret', txf: 'all', txn: 60, crisk: 'balanced', sty: store.get('sty2', 'follow'), hsort: store.get('hsort', 'new')};
+const UI = {risk: store.get('risk', 'balanced'), period: store.get('period', 'Y'), custom: store.get('custom', {}), sort: 'ret', txf: 'all', txn: 60, crisk: 'balanced', sty: store.get('sty2', 'follow'), hsort: store.get('hsort', 'new'), mode: store.get('mode', 'record')};
 
 /* ---------- formatting ---------- */
 const pct = (x, d = 1) => x == null || isNaN(x) ? '–' : (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(d) + '%';
@@ -73,9 +73,21 @@ function clock(){
    Simulated past (history.json, each model's current rules since 2018) joined to live results
    (summary.json from the live start). Every performance number on every screen comes from here. */
 let H = null, REC = null;
-const PERIODS = [['W', 'Week'], ['M', 'Month'], ['Y', '1Y'], ['2Y', '2Y'], ['3Y', '3Y'], ['4Y', '4Y'], ['5Y', '5Y'], ['C', 'Custom']];
-const PNAME = {W: 'week', M: 'month', Y: '12 months', '2Y': '2 years', '3Y': '3 years', '4Y': '4 years', '5Y': '5 years'};
+const PERIODS_R = [['W', 'Week'], ['M', 'Month'], ['Y', '1Y'], ['2Y', '2Y'], ['3Y', '3Y'], ['4Y', '4Y'], ['5Y', '5Y'], ['C', 'Custom']];
+const FRESH = () => UI.mode === 'fresh';
+const PERIODS_F = [['S', 'Since start'], ['W', 'Week'], ['M', 'Month'], ['Y', '1Y'], ['C', 'Custom']];
+const periods = () => FRESH() ? PERIODS_F : PERIODS_R;
+const DPATH = () => FRESH() ? 'data/fresh/' : 'data/';
+const PNAME = {S: 'since the fresh start', W: 'week', M: 'month', Y: '12 months', '2Y': '2 years', '3Y': '3 years', '4Y': '4 years', '5Y': '5 years'};
+function buildFresh(){
+  const be = S.benchmark.equity || [], dates = be.map(e => e[0]);
+  REC = {dates, liveIdx: 0, index: be.map(e => e[1]), models: {}};
+  for(const m of S.models){const mp = Object.fromEntries((m.equity || []).map(e => [e[0], e[1]]));let last = S.start_cash;
+    REC.models[m.id] = dates.map(d => (last = mp[d] ?? last))}
+  rollCache.clear();
+}
 function buildRecord(){
+  if(FRESH()) return buildFresh();
   const cut = H.dates.findIndex(d => d >= S.live_start), n = cut < 0 ? H.dates.length : cut;
   const liveDates = S.benchmark.equity.filter(e => e[0] >= S.live_start).map(e => e[0]);
   const chain = (hist, eq) => {
@@ -90,12 +102,13 @@ function buildRecord(){
 }
 function at(date){let lo = 0, hi = REC.dates.length - 1, r = -1;while(lo <= hi){const mid = (lo + hi) >> 1;if(REC.dates[mid] <= date){r = mid;lo = mid + 1}else hi = mid - 1}return r}
 function shiftBack(s, p){const d = D(s);if(p === 'W') d.setUTCDate(d.getUTCDate() - 7);else if(p === 'M') d.setUTCMonth(d.getUTCMonth() - 1);else d.setUTCFullYear(d.getUTCFullYear() - (p === 'Y' ? 1 : +p[0]));return d.toISOString().slice(0, 10)}
-function liveDays(){return REC ? REC.dates.length - REC.liveIdx : 0}
+function liveDays(){return REC ? REC.dates.length - REC.liveIdx - (FRESH() ? 1 : 0) : 0}
 /* A window is measured from the close before it starts (b) to its last close (e). */
 function win(p = UI.period){
   if(!REC) return null;
   let e = REC.dates.length - 1, b;
-  if(p === 'C'){e = at(UI.custom.to);b = at(addDays(UI.custom.from, -1))}
+  if(p === 'S'){b = 0}
+  else if(p === 'C'){e = at(UI.custom.to);b = at(addDays(UI.custom.from, -1))}
   else b = at(shiftBack(REC.dates[e], p));
   if(b < 0 || e <= b) return null;
   const live = Math.max(0, e - Math.max(b, REC.liveIdx - 1));
@@ -126,9 +139,9 @@ function rolling(id, w){
   }
   rollCache.set(k, r);return r;
 }
-const spanName = w => w.p === 'C' ? `${w.days} trading days` : PNAME[w.p];
-const winName = w => w.p === 'C' ? `${w.days}-trading-day` : {W: 'one-week', M: 'one-month', Y: '12-month', '2Y': 'two-year', '3Y': 'three-year', '4Y': 'four-year', '5Y': 'five-year'}[w.p];
-const plabel = w => w.p === 'C' ? `from ${fd(w.from)} to ${fd(w.to)}` : `over the past ${PNAME[w.p]}`;
+const spanName = w => w.p === 'C' || w.p === 'S' ? `${w.days} trading days` : PNAME[w.p];
+const winName = w => w.p === 'C' || w.p === 'S' ? `${w.days}-trading-day` : {W: 'one-week', M: 'one-month', Y: '12-month', '2Y': 'two-year', '3Y': 'three-year', '4Y': 'four-year', '5Y': 'five-year'}[w.p];
+const plabel = w => w.p === 'S' ? `since the fresh start on ${fd(REC.dates[0])}` : w.p === 'C' ? `from ${fd(w.from)} to ${fd(w.to)}` : `over the past ${PNAME[w.p]}`;
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 function tag(w){
   if(w.live === 0) return `<button class="chip replay term" data-term="simulated" style="text-decoration:none">Simulated</button>`;
@@ -142,10 +155,10 @@ function luckLine(id, w){
 }
 function picker(){
   const p = UI.period, lo = REC.dates[1], hi = REC.dates.at(-1);
-  return `<div class="seg small period" role="tablist" aria-label="Period">${PERIODS.map(([k, l]) => `<button class="${k === p ? 'on' : ''}" data-fn="setPeriod" data-arg="${k}" aria-pressed="${k === p}">${l}</button>`).join('')}</div>
+  return `<div class="seg small period" role="tablist" aria-label="Period">${periods().map(([k, l]) => `<button class="${k === p ? 'on' : ''}" data-fn="setPeriod" data-arg="${k}" aria-pressed="${k === p}">${l}</button>`).join('')}</div>
    ${p === 'C' ? `<div class="custom"><label>From <input type="date" data-cust="from" value="${UI.custom.from}" min="${lo}" max="${hi}"></label><label>To <input type="date" data-cust="to" value="${UI.custom.to}" min="${lo}" max="${hi}"></label></div>` : ''}`;
 }
-const noWin = () => `<div class="card empty"><b>No record for that period</b>The track record starts on ${fd(REC.dates[0])}. Pick a shorter period or later dates.</div>`;
+const noWin = () => FRESH() && REC.dates.length < 2 ? `<div class="card empty"><b>The fresh start hasn’t traded yet</b>Every model placed its first orders on ${fd(REC.dates[0])}’s close. They fill at the next 10am open, and results appear after that day’s close.</div>` : `<div class="card empty"><b>No record for that period</b>The ${FRESH() ? 'fresh start began' : 'track record starts'} on ${fd(REC.dates[0])}. Pick a shorter period or later dates.</div>`;
 function trio(r, i){return `<div class="trio"><div><span class="k">This model</span><span class="v ${cls(r)}">${pct(r)}</span></div><div><span class="k">${T('index', 'Index fund')}</span><span class="v">${pct(i)}</span></div><div><span class="k">${T('vsIndex', 'Difference')}</span><span class="v ${cls(r - i)}">${pts(r - i)}</span></div></div>`}
 function liveLine(offset){return {id: 'liveLine', afterDraw(ch){
   const i = REC.liveIdx - offset;if(i < 1 || i >= ch.data.labels.length) return;
@@ -172,16 +185,30 @@ const color = r => getComputedStyle(document.documentElement).getPropertyValue('
 
 /* ---------- loading ---------- */
 async function getJSON(u){const r = await fetch(u, {cache: 'no-store'});if(!r.ok) throw new Error(u + ' ' + r.status);return r.json()}
-async function model(id){if(!cache[id]) cache[id] = getJSON(`data/models/${encodeURIComponent(id)}.json`);return cache[id]}
+async function model(id){const k = UI.mode + ':' + id;if(!cache[k]) cache[k] = getJSON(`${DPATH()}models/${encodeURIComponent(id)}.json`);return cache[k]}
 async function all(){if(!ALL) ALL = Promise.all(S.models.map(m => model(m.id)));return ALL}
+function fixPeriod(){
+  if(!periods().some(([k]) => k === UI.period)) UI.period = FRESH() ? 'S' : 'Y';
+  if(!UI.custom.to || UI.custom.to > REC.dates.at(-1) || UI.custom.from < REC.dates[0]) UI.custom = {from: FRESH() ? REC.dates[0] : shiftBack(REC.dates.at(-1), 'Y'), to: REC.dates.at(-1)};
+  modeBtn();
+}
+function modeBtn(){const b = $('#modebtn');if(!b) return;b.textContent = FRESH() ? 'Fresh start' : 'Track record';b.dataset.fn = 'toggleMode';
+  b.title = FRESH() ? 'Showing portfolios that started with $10,000 when you started following. Tap for the long track record.' : 'Showing portfolios built up since 2018. Tap for portfolios that started fresh with $10,000.';
+  b.classList.toggle('on', FRESH())}
+async function switchMode(){
+  UI.mode = FRESH() ? 'record' : 'fresh';store.set('mode', UI.mode);ALL = null;
+  try{S = await getJSON(DPATH() + 'summary.json')}catch(e){UI.mode = 'record';store.set('mode', 'record');S = await getJSON('data/summary.json')}
+  buildRecord();UI.period = FRESH() ? 'S' : 'Y';store.set('period', UI.period);fixPeriod();route(true);
+}
 async function load(){
-  try{S = await getJSON('data/summary.json')}catch(e){
+  if(FRESH()){try{S = await getJSON('data/fresh/summary.json')}catch(e){UI.mode = 'record';store.set('mode', 'record')}}
+  if(!FRESH()) try{S = await getJSON('data/summary.json')}catch(e){
     $('#app').innerHTML = `<div class="card empty"><b>Couldn’t load Tideline’s data.</b>Check your connection and pull down to refresh. If it keeps happening, the evening job may have failed; see the Actions tab on GitHub.</div>`;return}
   try{M = await getJSON('data/macro.json')}catch(e){M = {}}
   try{THEMES = await getJSON('data/themes.json')}catch(e){THEMES = {}}
   try{H = await getJSON('data/history.json');buildRecord()}catch(e){H = null;REC = null}
   if(!REC){$('#app').innerHTML = `<div class="card empty"><b>Couldn’t load the track record.</b>The file data/history.json is missing or unreadable. It’s rebuilt every Saturday; if it keeps happening, check the Actions tab on GitHub.</div>`;return}
-  if(!UI.custom.to || UI.custom.to > REC.dates.at(-1)) UI.custom = {from: shiftBack(REC.dates.at(-1), 'Y'), to: REC.dates.at(-1)};
+  fixPeriod();
   window.addEventListener('hashchange', route);route();
 }
 
@@ -405,7 +432,7 @@ async function fillTodayNews(){
 
 /* ---------- each portfolio today ---------- */
 function portfoliosCard(){
-  const c = clock(), N = M.news_watch, intraday = N && N.date === c.date && N.model_today && Object.keys(N.model_today).length;
+  const c = clock(), N0 = M.news_watch, N = N0 && FRESH() ? {...N0, model_today: N0.model_today_fresh || {}} : N0, intraday = N && N.date === c.date && N.model_today && Object.keys(N.model_today).length;
   const rows = S.models.filter(m => styOk(m.id)).map(m => {
     let v, chg, prev;
     if(intraday && N.model_today[m.id]){v = N.model_today[m.id].equity;chg = N.model_today[m.id].chg;prev = v / (1 + chg)}
@@ -421,8 +448,9 @@ function portfoliosCard(){
   return `<div class="card tight"><h3>How each portfolio is doing</h3><div class="tiny muted" style="padding:0 16px 8px">${when}. Each started with ${money(S.start_cash)}.${bchg != null && !intraday ? ` Index fund that day: <b class="${cls(bchg)}">${pct(bchg)}</b>.` : ''}</div>${styFilter()}${body}</div>`;
 }
 
+function modeNote(){return FRESH() ? `<div class="banner"><div><b>Fresh start mode</b>Each model began with $10,000 in cash and placed its first orders on ${esc(fd(REC.dates[0]))}’s close, using the same rules and the same history as the track record. This is what you’d have if you’d started copying it then. <button class="term" data-fn="toggleMode" style="text-decoration:underline">Switch to the track record</button></div></div>` : ''}
 function today(){
-  $('#app').innerHTML = `${statusCard()}${tilesCard()}
+  $('#app').innerHTML = `${statusCard()}${modeNote()}${tilesCard()}
    <div class="cols three"><div>
      ${todayNewsCard()}
    </div><div>
@@ -444,7 +472,7 @@ function compare(){
   const rows = ms.filter(x => !isTwin(x.m) && x.ret != null), twins = ms.filter(x => isTwin(x.m)).length;
   const key = {ret: x => -x.ret, dd: x => -x.dd, ratio: x => -(x.ret / Math.max(x.vol || 1, 0.01)), luck: x => {const r = rolling(x.m.id, w);return r ? -r.wins / r.n : 9}}[UI.sort];
   rows.sort((a, b) => key(a) - key(b));
-  $('#app').innerHTML = `${head}<div class="cols"><div>${story}
+  $('#app').innerHTML = `${head}${modeNote()}<div class="cols"><div>${story}
    <div class="card"><div class="row between"><h3 style="margin:0">Value of $10,000</h3></div><div style="margin:10px 0">${riskSeg(UI.crisk, 'setCRisk')}</div><div class="chartbox"><canvas id="lc"></canvas></div><div class="tiny muted" style="margin-top:6px">Four styles at one risk setting, plus the index fund (dashed), ${esc(plabel(w))}.</div></div>
    <a class="card item" href="#/training" style="display:flex"><span class="main"><span class="t">Was it skill or hindsight?</span><span class="d" style="display:block">A stricter test: rules picked without seeing the years they’re scored on ›</span></span></a>
    </div><div>
@@ -748,6 +776,7 @@ function ics(){
 /* ---------- events (no inline handlers: CSP) ---------- */
 const FN = {
   setRisk: a => {UI.risk = a;store.set('risk', a);route(true)},
+  toggleMode: () => {switchMode().catch(() => {})},
   setPeriod: a => {UI.period = a;store.set('period', a);route(true)},
   setSort: a => {UI.sort = a;route(true)},
   setCRisk: a => {UI.crisk = a;route(true)},
