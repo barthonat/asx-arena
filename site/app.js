@@ -12,7 +12,7 @@ let S = null, M = {}, charts = [], ALL = null;
 const cache = {};
 const store = {get(k, d){try{const v = localStorage.getItem('arena.' + k);return v == null ? d : JSON.parse(v)}catch(e){return d}},
   set(k, v){try{localStorage.setItem('arena.' + k, JSON.stringify(v))}catch(e){}}};
-const UI = {risk: store.get('risk', 'balanced'), when: 'MoM', scope: null, sort: 'ret', txf: 'all', txn: 60, crisk: 'balanced'};
+const UI = {risk: store.get('risk', 'balanced'), period: store.get('period', 'Y'), custom: store.get('custom', {}), sort: 'ret', txf: 'all', txn: 60, crisk: 'balanced'};
 
 /* ---------- formatting ---------- */
 const pct = (x, d = 1) => x == null || isNaN(x) ? '–' : (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(d) + '%';
@@ -46,7 +46,7 @@ const chip = {
   done: d => `<span class="chip done">${icon.check}Done · ${esc(fd(d))}</span>`,
   planned: d => `<span class="chip planned">${icon.clock}Planned · ${esc(fd(d))} 10:00</span>`,
   now: t => `<span class="chip now"><span class="dot"></span>During trading${t ? ' · ' + esc(t) : ''}</span>`,
-  phase: p => p === 'live' ? '<span class="chip live">Live</span>' : '<span class="chip replay">Replay</span>',
+  phase: p => p === 'live' ? '<span class="chip live">Live</span>' : '<span class="chip replay">Simulated</span>',
 };
 
 /* ---------- Sydney clock: market timing ---------- */
@@ -69,26 +69,99 @@ function clock(){
   return {...n, state, nextOpen};
 }
 
-/* ---------- scope maths: replay vs live, from the daily value series ---------- */
-function liveDays(){return S.benchmark.equity.filter(e => e[0] >= S.live_start).length}
-function segment(eq, scope){
-  const pre = eq.filter(e => e[0] < S.live_start), post = eq.filter(e => e[0] >= S.live_start);
-  const base = scope === 'live' ? (pre.length ? pre.at(-1)[1] : S.start_cash) : S.start_cash;
-  const pts_ = scope === 'live' ? post : pre;
-  if(!pts_.length) return {ret: null, dd: null, vol: null, end: base, n: 0};
-  let peak = base, dd = 0, prev = base;const rs = [];
-  for(const [, v] of pts_){peak = Math.max(peak, v);dd = Math.min(dd, v / peak - 1);rs.push(v / prev - 1);prev = v}
-  const mean = rs.reduce((a, b) => a + b, 0) / rs.length;
-  const vol = rs.length > 5 ? Math.sqrt(rs.reduce((a, b) => a + (b - mean) ** 2, 0) / (rs.length - 1) * 252) : null;
-  return {ret: pts_.at(-1)[1] / base - 1, dd, vol, end: pts_.at(-1)[1], n: pts_.length};
+/* ---------- one track record per model ----------
+   Simulated past (history.json, each model's current rules since 2018) joined to live results
+   (summary.json from the live start). Every performance number on every screen comes from here. */
+let H = null, REC = null;
+const PERIODS = [['W', 'Week'], ['M', 'Month'], ['Y', '1Y'], ['2Y', '2Y'], ['3Y', '3Y'], ['4Y', '4Y'], ['5Y', '5Y'], ['C', 'Custom']];
+const PNAME = {W: 'week', M: 'month', Y: '12 months', '2Y': '2 years', '3Y': '3 years', '4Y': '4 years', '5Y': '5 years'};
+function buildRecord(){
+  const cut = H.dates.findIndex(d => d >= S.live_start), n = cut < 0 ? H.dates.length : cut;
+  const liveDates = S.benchmark.equity.filter(e => e[0] >= S.live_start).map(e => e[0]);
+  const chain = (hist, eq) => {
+    const out = hist.slice(0, n), pre = eq.filter(e => e[0] < S.live_start).at(-1), mp = Object.fromEntries(eq);
+    const base = out.at(-1), b0 = pre ? pre[1] : S.start_cash;
+    for(const d of liveDates){const v = mp[d];out.push(v == null ? out.at(-1) : base * v / b0)}
+    return out;
+  };
+  REC = {dates: H.dates.slice(0, n).concat(liveDates), liveIdx: n, index: chain(H.index, S.benchmark.equity), models: {}};
+  for(const m of S.models) if(H.models[m.id]) REC.models[m.id] = chain(H.models[m.id].values, m.equity);
+  rollCache.clear();
 }
-function scoped(scope){
-  const B = segment(S.benchmark.equity, scope);
-  const ms = S.models.map(m => ({m, ...segment(m.equity, scope)}));
-  ms.forEach(x => x.vs = x.ret == null || B.ret == null ? null : x.ret - B.ret);
-  return {B, ms};
+function at(date){let lo = 0, hi = REC.dates.length - 1, r = -1;while(lo <= hi){const mid = (lo + hi) >> 1;if(REC.dates[mid] <= date){r = mid;lo = mid + 1}else hi = mid - 1}return r}
+function shiftBack(s, p){const d = D(s);if(p === 'W') d.setUTCDate(d.getUTCDate() - 7);else if(p === 'M') d.setUTCMonth(d.getUTCMonth() - 1);else d.setUTCFullYear(d.getUTCFullYear() - (p === 'Y' ? 1 : +p[0]));return d.toISOString().slice(0, 10)}
+function liveDays(){return REC ? REC.dates.length - REC.liveIdx : 0}
+/* A window is measured from the close before it starts (b) to its last close (e). */
+function win(p = UI.period){
+  if(!REC) return null;
+  let e = REC.dates.length - 1, b;
+  if(p === 'C'){e = at(UI.custom.to);b = at(addDays(UI.custom.from, -1))}
+  else b = at(shiftBack(REC.dates[e], p));
+  if(b < 0 || e <= b) return null;
+  const live = Math.max(0, e - Math.max(b, REC.liveIdx - 1));
+  return {p, b, e, days: e - b, live, from: REC.dates[b + 1], to: REC.dates[e]};
 }
-const defaultScope = () => liveDays() >= 20 ? 'live' : 'replay';
+function stats(arr, w){
+  if(!arr) return {ret: null, dd: null, vol: null, end: null};
+  const v0 = arr[w.b];let peak = v0, dd = 0, prev = v0;const rs = [];
+  for(let i = w.b + 1;i <= w.e;i++){const v = arr[i];peak = Math.max(peak, v);dd = Math.min(dd, v / peak - 1);rs.push(v / prev - 1);prev = v}
+  const mean = rs.reduce((a, c) => a + c, 0) / rs.length;
+  const vol = rs.length > 9 ? Math.sqrt(rs.reduce((a, c) => a + (c - mean) ** 2, 0) / (rs.length - 1) * 252) : null;
+  const ret = arr[w.e] / v0 - 1;
+  return {ret, dd, vol, end: S.start_cash * (1 + ret)};
+}
+function perf(w){
+  const I = stats(REC.index, w);
+  const ms = S.models.map(m => {const x = stats(REC.models[m.id], w);return {m, ...x, vs: x.ret == null ? null : x.ret - I.ret}});
+  return {I, ms};
+}
+/* How often a model beat the index over every window of the same length in the record. */
+const rollCache = new Map();
+function rolling(id, w){
+  const L = w.days, k = id + ':' + L;if(rollCache.has(k)) return rollCache.get(k);
+  const v = REC.models[id], I = REC.index, N = REC.dates.length, step = L >= 60 ? 5 : 1;let r = null;
+  if(v && N - 1 - L >= 0){
+    const diffs = [];for(let s = 0;s + L < N;s += step) diffs.push((v[s + L] / v[s]) - (I[s + L] / I[s]));
+    if(diffs.length >= 5){diffs.sort((a, c) => a - c);r = {wins: diffs.filter(x => x > 0).length, n: diffs.length, worst: diffs[0], best: diffs.at(-1), median: diffs[diffs.length >> 1]}}
+  }
+  rollCache.set(k, r);return r;
+}
+const spanName = w => w.p === 'C' ? `${w.days} trading days` : PNAME[w.p];
+const winName = w => w.p === 'C' ? `${w.days}-trading-day` : {W: 'one-week', M: 'one-month', Y: '12-month', '2Y': 'two-year', '3Y': 'three-year', '4Y': 'four-year', '5Y': 'five-year'}[w.p];
+const plabel = w => w.p === 'C' ? `from ${fd(w.from)} to ${fd(w.to)}` : `over the past ${PNAME[w.p]}`;
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+function tag(w){
+  if(w.live === 0) return `<button class="chip replay term" data-term="simulated" style="text-decoration:none">Simulated</button>`;
+  if(w.live >= w.days) return `<button class="chip live term" data-term="live" style="text-decoration:none">Live</button>`;
+  return `<button class="chip replay term" data-term="simulated" style="text-decoration:none">Simulated · ${w.live} of ${w.days} days live</button>`;
+}
+const tens = r => Math.round(r.wins / r.n * 10);
+function luckLine(id, w){
+  const r = rolling(id, w);if(!r) return '';
+  return `beat it ${tens(r)} in 10 over any ${spanName(w)}`;
+}
+function picker(){
+  const p = UI.period, lo = REC.dates[1], hi = REC.dates.at(-1);
+  return `<div class="seg small period" role="tablist" aria-label="Period">${PERIODS.map(([k, l]) => `<button class="${k === p ? 'on' : ''}" data-fn="setPeriod" data-arg="${k}" aria-pressed="${k === p}">${l}</button>`).join('')}</div>
+   ${p === 'C' ? `<div class="custom"><label>From <input type="date" data-cust="from" value="${UI.custom.from}" min="${lo}" max="${hi}"></label><label>To <input type="date" data-cust="to" value="${UI.custom.to}" min="${lo}" max="${hi}"></label></div>` : ''}`;
+}
+const noWin = () => `<div class="card empty"><b>No record for that period</b>The track record starts on ${fd(REC.dates[0])}. Pick a shorter period or later dates.</div>`;
+function trio(r, i){return `<div class="trio"><div><span class="k">This model</span><span class="v ${cls(r)}">${pct(r)}</span></div><div><span class="k">${T('index', 'Index fund')}</span><span class="v">${pct(i)}</span></div><div><span class="k">${T('vsIndex', 'Difference')}</span><span class="v ${cls(r - i)}">${pts(r - i)}</span></div></div>`}
+function liveLine(offset){return {id: 'liveLine', afterDraw(ch){
+  const i = REC.liveIdx - offset;if(i < 1 || i >= ch.data.labels.length) return;
+  const x = ch.scales.x.getPixelForValue(i), {top, bottom} = ch.chartArea, c = ch.ctx, ac = cssv('--accent');
+  c.save();c.strokeStyle = ac;c.setLineDash([4, 4]);c.beginPath();c.moveTo(x, top);c.lineTo(x, bottom);c.stroke();
+  c.setLineDash([]);c.fillStyle = ac;c.font = '600 11px Inter, sans-serif';c.fillText('Live from here', x + 5, top + 12);c.restore()}}}
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function valueChart(el, w, series){
+  const labels = REC.dates.slice(w.b, w.e + 1), ink = cssv('--muted'), line = cssv('--line');
+  const ds = series.map(s => ({label: s.label, data: s.arr.slice(w.b, w.e + 1).map(v => v / s.arr[w.b] * S.start_cash), borderColor: s.color, borderDash: s.dash ? [5, 4] : undefined, borderWidth: 2, pointRadius: 0, tension: 0.1}));
+  charts.push(new Chart(el, {type: 'line', data: {labels: labels.map(d => w.days > 200 ? fd(d, {month: 'short', year: '2-digit'}) : fd(d, {day: 'numeric', month: 'short'})), datasets: ds},
+    options: {maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {position: 'bottom', labels: {boxWidth: 12, font: {size: 11}, color: ink}}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${money(c.parsed.y)}`}}},
+      scales: {x: {ticks: {maxTicksLimit: 4, autoSkipPadding: 16, color: ink, maxRotation: 0}, grid: {display: false}}, y: {ticks: {color: ink, callback: v => '$' + (v / 1000).toFixed(v >= 100000 ? 0 : 1) + 'k'}, grid: {color: line}}}},
+    plugins: [liveLine(w.b)]}));
+}
 const isTwin = m => {
   if(m.profile !== 'reactive') return false;
   const b = S.models.find(x => x.role === m.role && x.profile === 'balanced');
@@ -105,7 +178,9 @@ async function load(){
   try{S = await getJSON('data/summary.json')}catch(e){
     $('#app').innerHTML = `<div class="card empty"><b>Couldn’t load Tideline’s data.</b>Check your connection and pull down to refresh. If it keeps happening, the evening job may have failed; see the Actions tab on GitHub.</div>`;return}
   try{M = await getJSON('data/macro.json')}catch(e){M = {}}
-  UI.scope = defaultScope();
+  try{H = await getJSON('data/history.json');buildRecord()}catch(e){H = null;REC = null}
+  if(!REC){$('#app').innerHTML = `<div class="card empty"><b>Couldn’t load the track record.</b>The file data/history.json is missing or unreadable. It’s rebuilt every Saturday; if it keeps happening, check the Actions tab on GitHub.</div>`;return}
+  if(!UI.custom.to || UI.custom.to > REC.dates.at(-1)) UI.custom = {from: shiftBack(REC.dates.at(-1), 'Y'), to: REC.dates.at(-1)};
   window.addEventListener('hashchange', route);route();
 }
 
@@ -145,55 +220,40 @@ function statusCard(){
   const tl = [['10:00', 'Open: plans fill'], ['During', 'News models act'], ['4:10pm', 'Close'], ['~7:30pm', 'Review: new plans']]
     .map(([t, l], i) => `<div class="${i < step ? 'past' : ''} ${i === step || (step === 4 && i === 0) || (step === -1 && i === 0) ? 'cur' : ''}">${t}<br>${l}</div>`).join('');
   const live = lv === 0
-    ? `<hr><p class="small" style="margin:0"><span class="chip live">Live test</span> starts with the open on <b>${fd(isWeekday(S.live_start) ? S.live_start : nextTradingDay(S.live_start))}</b>. Until then every result here is a ${T('replay', 'replay')} of the past year.</p>`
-    : lv < 20 ? `<hr><p class="small" style="margin:0"><span class="chip live">Live test</span> day ${lv} of the fair test. Results need about 20 trading days before they mean much; until then the headline uses the ${T('replay', 'replay')}.</p>` : '';
+    ? `<hr><p class="small" style="margin:0"><span class="chip live">Live</span> results start with the open on <b>${fd(isWeekday(S.live_start) ? S.live_start : nextTradingDay(S.live_start))}</b>. Until then every number here is ${T('simulated', 'simulated')}: today’s rules run on past prices.</p>`
+    : lv < 20 ? `<hr><p class="small" style="margin:0"><span class="chip live">Live</span> day ${lv}. Each number says how much of its period is live; the rest is ${T('simulated', 'simulated')}.</p>` : '';
   return `<div class="card"><div class="status ${c.state === 'open' ? 'open' : ''}"><div class="icon">${msgs[2]}</div><div><b class="ttl">${msgs[0]}</b><span class="small muted">${msgs[1]}</span></div></div><div class="timeline">${tl}</div>${live}</div>`;
 }
-function headline(){
-  const sc = UI.scope, {B, ms} = scoped(sc);
-  const span = sc === 'live' ? `In the ${T('live', 'live test')} so far` : `Over the ${T('replay', 'replay year')}`;
-  if(B.ret == null) return `<p class="lead">The live test hasn’t traded yet.</p>`;
-  const uniq = ms.filter(x => !isTwin(x.m) && x.ret != null);
-  const beat = uniq.filter(x => x.vs > 0).sort((a, b) => b.vs - a.vs);
-  let s = `${span}, the ${T('index', 'index fund')} (the tideline) turned $10,000 into <b>${money(B.end)}</b> (${pct(B.ret)}). `;
-  const tot = S.models.length;
+function headline(w){
+  const {I, ms} = perf(w), tot = ms.length;
+  const beat = ms.filter(x => x.vs > 0).sort((a, b) => b.vs - a.vs);
+  let s = `${cap(plabel(w))}, the ${T('index', 'index fund')} (the tideline) turned $10,000 into <b>${money(I.end)}</b> (${pct(I.ret)}). `;
   if(beat.length === 0) s += `<b>None of the ${tot} models finished above it.</b> `;
-  else if(beat.length <= 2) s += `<b>Only ${beat.length === 1 ? 'one' : 'two'} of ${tot} models did better:</b> ${beat.map(x => `<a href="#/model/${x.m.id}">${esc(mname(x.m))}</a> (${pct(x.ret)})`).join(' and ')}. `;
-  else s += `<b>${beat.length} of ${tot} models did better</b>, led by <a href="#/model/${beat[0].m.id}">${esc(mname(beat[0].m))}</a> (${pct(beat[0].ret)}). `;
-  if(sc === 'replay' && beat.some(x => x.m.role === 'quality')) s += `Quality & Value’s replay is flattered, because it used today’s company figures for past dates. `;
-  const cons = uniq.filter(x => x.m.profile === 'conservative'), bold = uniq.filter(x => x.m.profile === 'aggressive');
-  if(cons.length && bold.length){
-    const cMax = Math.min(...cons.map(x => x.dd)), bMax = Math.min(...bold.map(x => x.dd));
-    s += `Careful models had the gentlest ride (${T('drop', 'worst drops')} up to ${upct(cMax)}); Bold ones fell as much as ${upct(bMax)}.`;
-  }
-  const r = UI.risk, mo = S.models.filter(m => m.profile === r).map(m => ({m, v: m.metrics.returns.MoM})).filter(x => x.v != null).sort((a, b) => b.v - a.v);
-  const bm = S.benchmark.returns.MoM;
-  const month = mo.length && bm != null ? `<p class="small muted" style="margin:10px 0 0">This month at ${RISK[r]} risk, <b>${esc(SS[mo[0].m.role])}</b> led (${pct(mo[0].v)}, index fund ${pct(bm)}). A month is a short window, so check the year before reading much into it.</p>` : '';
-  return `<p class="lead">${s}</p>${month}`;
+  else if(beat.length <= 2) s += `<b>Only ${beat.length === 1 ? 'one' : 'two'} of ${tot} models finished above it:</b> ${beat.map(x => `<a href="#/model/${x.m.id}">${esc(mname(x.m))}</a> (${pct(x.ret)})`).join(' and ')}. `;
+  else s += `<b>${beat.length} of ${tot} models finished above it</b>, led by <a href="#/model/${beat[0].m.id}">${esc(mname(beat[0].m))}</a> (${pct(beat[0].ret)}). `;
+  const cons = ms.filter(x => x.m.profile === 'conservative'), bold = ms.filter(x => x.m.profile === 'aggressive');
+  s += `Careful models had the gentlest ride (${T('drop', 'worst drops')} up to ${upct(Math.min(...cons.map(x => x.dd)))}); Bold ones fell as much as ${upct(Math.min(...bold.map(x => x.dd)))}.`;
+  const lucky = beat[0] ? rolling(beat[0].m.id, w) : null;
+  const note = lucky ? `<p class="small muted" style="margin:10px 0 0">One period can flatter a lucky start. Over every ${winName(w)} window since ${REC.dates[0].slice(0, 4)}, ${esc(mname(beat[0].m))} beat the index fund ${tens(lucky)} times in 10. ${T('startDate', 'Why the start date matters')}</p>` : '';
+  return `<p class="lead">${s}</p>${beat.some(x => x.m.role === 'quality') ? `<p class="small muted" style="margin:10px 0 0">Quality &amp; Value is flattered most: its past uses today’s company figures.</p>` : ''}${note}`;
 }
 function riskSeg(cur, fn){return `<div class="seg" role="tablist">${['conservative', 'balanced', 'aggressive', 'reactive'].map(p => `<button class="${p === cur ? 'on' : ''}" data-fn="${fn}" data-arg="${p}">${RISK[p]}</button>`).join('')}</div>`}
-function stylesCard(){
-  const r = UI.risk, w = UI.when, lv = liveDays();
-  const {B, ms} = w === 'MoM' ? {B: {ret: S.benchmark.returns.MoM}, ms: S.models.map(m => ({m, ret: m.metrics.returns.MoM}))} : scoped(w);
-  ms.forEach(x => x.vs = x.ret == null || B.ret == null ? null : x.ret - B.ret);
-  const yr = scoped('replay').ms;
+function stylesCard(w){
+  const r = UI.risk, {I, ms} = perf(w);
   const rows = ms.filter(x => x.m.profile === r).sort((a, b) => (b.vs ?? -9) - (a.vs ?? -9));
   const scale = Math.max(0.02, ...rows.map(x => Math.abs(x.vs || 0)));
-  const label = {MoM: 'This month', replay: 'Replay year', live: 'Live test'}[w];
   const twin = r === 'reactive' && rows.every(x => isTwin(x.m));
-  const body = (w === 'live' && lv === 0) ? `<div class="empty"><b>No live results yet</b>The live test starts with the next open. Come back after a few weeks; until then use the replay year, knowing it flatters.</div>`
-    : rows.map(x => {
-      const y = yr.find(z => z.m.id === x.m.id), wd = Math.abs(x.vs || 0) / scale * 50;
+  const body = rows.map(x => {
+      const wd = Math.abs(x.vs || 0) / scale * 50, luck = luckLine(x.m.id, w);
       return `<div class="style-row" data-href="#/model/${x.m.id}"><div class="name">${sic(x.m.role)}${esc(SS[x.m.role])}</div>
         <div class="val ${cls(x.ret)}">${pct(x.ret)}</div>
         <div class="bar" title="vs index fund"><span class="zero" style="left:50%"></span><i style="${x.vs >= 0 ? 'left:50%' : 'right:50%'};width:${wd}%;background:${x.vs >= 0 ? 'var(--good)' : 'var(--bad)'}"></i></div>
-        <div class="sub">${x.vs == null ? '' : `<b class="${cls(x.vs)}">${pts(x.vs)}</b> vs the line · `}${w === 'MoM' ? `replay year ${pct(y.ret)}, ${T('drop', 'worst drop')} ${upct(y.dd)}` : `${T('drop', 'worst drop')} ${upct(x.dd)} · ${bumpy(x.vol)}`}</div></div>`}).join('');
+        <div class="sub">Index ${pct(I.ret)} · <b class="${cls(x.vs)}">${pts(x.vs)}</b> · ${T('drop', 'worst drop')} ${upct(x.dd)}${luck ? ` · ${luck}` : ''}</div></div>`}).join('');
   return `<div class="card tight"><div style="padding:10px 16px 12px" class="stack">
       <div class="row between"><h3 style="margin:0">Which style is working?</h3><span class="small muted">${T('risk', 'Risk')}</span></div>
       ${riskSeg(r, 'setRisk')}
-      <div class="seg small">${['MoM', 'replay', 'live'].map(k => `<button class="${k === w ? 'on' : ''}" data-fn="setWhen" data-arg="${k}">${{MoM: 'This month', replay: 'Replay year', live: 'Live test'}[k]}</button>`).join('')}</div>
-      <div class="tiny muted">${label} · above the line (green) or below it (red). The line is the ${T('index', 'index fund')}${B.ret != null ? ` (${pct(B.ret)})` : ''}</div>
-      ${twin ? `<div class="tiny muted">The “+ news” models are still exact copies of Middle: they only differ once they make a ${T('newsTrade', 'news trade')}.</div>` : ''}
+      <div class="tiny muted">${cap(plabel(w))} · each model, then the ${T('index', 'index fund')}, then the difference. Green bars finished above the line.</div>
+      ${twin ? `<div class="tiny muted">The “+ news” models match their Middle twins until they make a ${T('newsTrade', 'news trade')}: news reactions can’t be simulated on the past.</div>` : ''}
     </div>${body}<div style="padding:10px 16px"><a href="#/compare" class="small">Compare all 16 by gain and risk ›</a></div></div>`;
 }
 function mineCard(){
@@ -201,7 +261,7 @@ function mineCard(){
   if(!id) return `<div class="card"><h3>${icon.star.replace('<svg', '<svg width="16" height="16" style="stroke:var(--accent);fill:none;stroke-width:2"')} Pick a model to follow</h3><p class="small muted">Pick one model to keep an eye on. Its evening plan and latest move will show here. It’s a bookmark, not a recommendation.</p><a class="btn" href="#/mine">Choose a model</a></div>`;
   const m = S.models.find(x => x.id === id);if(!m) return '';
   return `<div class="card" id="minecard"><div class="row between"><h3 style="margin:0">My pick</h3><a href="#/model/${m.id}" class="small">Open ›</a></div>
-    <div class="row" style="margin-top:8px">${sic(m.role)}<b>${esc(mname(m))}</b><span class="grow"></span><b>${money(m.metrics.equity)}</b></div>
+    <div class="row" style="margin-top:8px">${sic(m.role)}<b>${esc(mname(m))}</b><span class="grow"></span>${(() => {const w = win();if(!w) return '';const x = perf(w).ms.find(z => z.m.id === m.id);return `<b class="num ${cls(x.vs)}" title="vs index fund, ${esc(plabel(w))}">${pts(x.vs)}</b>`})()}</div>
     <div id="mineplan" class="small muted" style="margin-top:8px">Loading its plan…</div></div>`;
 }
 async function fillMine(){
@@ -250,11 +310,11 @@ function newsMini(){
     <span class="muted">${(N.headlines || []).length} headlines and ${(N.announcements || []).length} announcements checked, last at ${esc(N.checked_at)}.</span></p></div>`;
 }
 function today(){
-  const sc = UI.scope;
+  const w = win();
   $('#app').innerHTML = `${statusCard()}
    <div class="cols"><div>
-     <div class="card">${sc === 'replay' ? '<span class="chip replay" style="margin-bottom:10px">Replay year: flattered</span>' : '<span class="chip live" style="margin-bottom:10px">Live test</span>'}${headline()}</div>
-     ${stylesCard()}
+     <div class="card"><div class="row between" style="margin-bottom:10px"><h3 style="margin:0">How did they do?</h3>${w ? tag(w) : ''}</div>${picker()}<div style="margin-top:12px">${w ? headline(w) : '<p class="small muted">No record for that period.</p>'}</div></div>
+     ${w ? stylesCard(w) : ''}
    </div><div>
      ${mineCard()}${nextCard()}${movesCard()}${newsMini()}
      <div class="card"><div class="row"><div class="grow"><b class="small">Get a nudge each evening</b><div class="tiny muted">Adds a weekday 8pm reminder to your calendar, when new plans are usually ready.</div></div><button class="btn" data-fn="ics">${icon.bell}Add</button></div></div>
@@ -264,52 +324,42 @@ function today(){
 
 /* ================= COMPARE ================= */
 function compare(){
-  const sc = UI.scope, lv = liveDays(), {B, ms} = scoped(sc);
-  const rows = ms.filter(x => !isTwin(x.m));
-  const twins = ms.filter(x => isTwin(x.m)).length;
-  const key = {ret: x => -(x.ret ?? -9), dd: x => -(x.dd ?? -9), ratio: x => -((x.ret ?? 0) / Math.max(x.vol || 1, 0.01))}[UI.sort];
+  const w = win();
+  const head = `<div class="pagehead"><h2>Compare gain and risk</h2><p class="small muted">The best model isn’t just the one that made the most. Look at how far each fell on the way, and how often it beat the index fund, not just once.</p></div>
+   <div class="card">${picker()}<div class="row between" style="margin-top:10px"><span class="small">${w ? cap(plabel(w)) : ''}</span>${w ? tag(w) : ''}</div></div>`;
+  if(!w){$('#app').innerHTML = head + noWin() + foot();return}
+  const {I, ms} = perf(w);
+  const rows = ms.filter(x => !isTwin(x.m) && x.ret != null), twins = ms.filter(x => isTwin(x.m)).length;
+  const key = {ret: x => -x.ret, dd: x => -x.dd, ratio: x => -(x.ret / Math.max(x.vol || 1, 0.01)), luck: x => {const r = rolling(x.m.id, w);return r ? -r.wins / r.n : 9}}[UI.sort];
   rows.sort((a, b) => key(a) - key(b));
-  const empty = sc === 'live' && lv === 0;
-  $('#app').innerHTML = `<div class="pagehead"><h2>Compare gain and risk</h2><p class="small muted">The best model isn’t just the one that made the most. Look at how far each fell on the way, and pick a ride you could sit through.</p></div>
-   <a class="card item" href="#/training" style="display:flex"><span class="main"><span class="t">Can any model beat the index fund?</span><span class="d" style="display:block">Each model tested on 5+ years it never trained on ›</span></span></a>
-   <div class="seg">${[['live', 'Live test'], ['replay', 'Replay year']].map(([k, l]) => `<button class="${k === sc ? 'on' : ''}" data-fn="setScope" data-arg="${k}">${l}</button>`).join('')}</div>
-   ${sc === 'replay' ? `<div class="banner"><div><b>Replay: the best case, not a forecast</b>A practice run on the past year, done all at once. Companies that collapsed are missing, and Quality & Value used today’s figures. ${T('replay', 'Why it flatters')}</div></div>` : ''}
-   ${empty ? `<div class="card empty"><b>The live test hasn’t traded yet</b>It starts with the open on the next trading day. Live results are the fair test; give them a few months.</div>` : `
+  $('#app').innerHTML = `${head}
+   ${w.live < w.days ? `<div class="banner"><div><b>Simulated: the best case, not a forecast</b>Each model’s current rules run on past prices. Those rules were chosen knowing how the past turned out, companies that collapsed are missing, and Quality &amp; Value uses today’s figures. ${T('simulated', 'More')}</div></div>` : ''}
    <div class="card"><h3>Gain vs worst drop</h3><div class="tiny muted" style="margin-bottom:8px">Up is more gain. Right is a gentler ride. Top right is the sweet spot. Tap a dot.</div><div class="chartbox"><canvas id="sc"></canvas></div>
      <div class="legend" style="margin-top:10px">${Object.keys(SS).map(r => `<span><i style="background:var(--r-${r})"></i>${esc(SS[r])}</span>`).join('')}<span><i style="background:var(--bench);border-radius:2px"></i>Index fund</span></div>
      <div class="tiny muted" style="margin-top:6px">Shape: ● Careful ■ Middle ▲ Bold</div></div>
    <div class="row between" style="margin-top:18px"><h3 style="margin:0">All models</h3></div>
-   <div class="seg small" style="margin-top:8px">${[['ret', 'Most gained'], ['dd', 'Smallest drop'], ['ratio', 'Gain per bump']].map(([k, l]) => `<button class="${k === UI.sort ? 'on' : ''}" data-fn="setSort" data-arg="${k}">${l}</button>`).join('')}</div>
+   <div class="seg small" style="margin-top:8px">${[['ret', 'Most gained'], ['dd', 'Smallest drop'], ['ratio', 'Gain per bump'], ['luck', 'Most often ahead']].map(([k, l]) => `<button class="${k === UI.sort ? 'on' : ''}" data-fn="setSort" data-arg="${k}">${l}</button>`).join('')}</div>
    <div class="card tight">
-     <div class="item" style="cursor:default"><span class="swatch" style="background:var(--bench);margin-top:6px"></span><span class="main"><span class="t">${T('index', 'Index fund')}</span><span class="d" style="display:block">Bought once, never traded · ${T('drop', 'worst drop')} ${upct(B.dd)} · ${bumpy(B.vol)}</span></span><span class="r">${pct(B.ret)}<br><span class="tiny muted">${money(B.end)}</span></span></div>
-     ${rows.map(x => `<a class="item" href="#/model/${x.m.id}">${sic(x.m.role, 'margin-top:4px')}<span class="main"><span class="t">${esc(mname(x.m))}</span><span class="d" style="display:block">Worst drop ${upct(x.dd)} · ${bumpy(x.vol)} · ${x.m.hit_rate == null ? 'no calls yet' : Math.round(x.m.hit_rate * 100) + '% right calls'}</span></span><span class="r ${cls(x.ret)}">${pct(x.ret)}<br><span class="tiny ${cls(x.vs)}">${pts(x.vs)}</span></span></a>`).join('')}
+     <div class="item" style="cursor:default"><span class="swatch" style="background:var(--bench);margin-top:6px"></span><span class="main"><span class="t">${T('index', 'Index fund')}</span><span class="d" style="display:block">Bought once, never traded · ${T('drop', 'worst drop')} ${upct(I.dd)} · ${bumpy(I.vol)}</span></span><span class="r">${pct(I.ret)}<br><span class="tiny muted">${money(I.end)}</span></span></div>
+     ${rows.map(x => {const r = rolling(x.m.id, w);return `<a class="item" href="#/model/${x.m.id}">${sic(x.m.role, 'margin-top:4px')}<span class="main"><span class="t">${esc(mname(x.m))}</span><span class="d" style="display:block">Index ${pct(I.ret)} · difference <b class="${cls(x.vs)}">${pts(x.vs)}</b></span><span class="d" style="display:block">Worst drop ${upct(x.dd)} · ${bumpy(x.vol)}${r ? ` · ahead ${tens(r)} in 10 over any ${spanName(w)}` : ''}</span></span><span class="r ${cls(x.ret)}">${pct(x.ret)}<br><span class="tiny muted">${money(x.end)}</span></span></a>`}).join('')}
    </div>
-   ${twins ? `<p class="tiny muted">${twins} “+ news” models are hidden because they’re still identical to their Middle twins. They split off at their first ${T('newsTrade', 'news trade')}.</p>` : ''}
-   <div class="card"><div class="row between"><h3 style="margin:0">Value of $10,000 over time</h3></div><div style="margin:10px 0">${riskSeg(UI.crisk, 'setCRisk')}</div><div class="chartbox"><canvas id="lc"></canvas></div><div class="tiny muted" style="margin-top:6px">Four styles at one risk setting, plus the index fund (grey, dashed).</div></div>`}
+   ${twins ? `<p class="tiny muted">${twins} “+ news” models are hidden because they match their Middle twins. News reactions can’t be simulated on the past, so they split off only after their first live ${T('newsTrade', 'news trade')}.</p>` : ''}
+   <div class="card"><div class="row between"><h3 style="margin:0">Value of $10,000</h3></div><div style="margin:10px 0">${riskSeg(UI.crisk, 'setCRisk')}</div><div class="chartbox"><canvas id="lc"></canvas></div><div class="tiny muted" style="margin-top:6px">Four styles at one risk setting, plus the index fund (dashed), ${esc(plabel(w))}.</div></div>
+   <a class="card item" href="#/training" style="display:flex"><span class="main"><span class="t">Was it skill or hindsight?</span><span class="d" style="display:block">A stricter test: rules picked without seeing the years they’re scored on ›</span></span></a>
    ${foot()}`;
-  if(!empty){scatter(rows, B);lines(sc)}
+  scatter(rows, I);
+  valueChart($('#lc'), w, [...S.models.filter(m => m.profile === UI.crisk && REC.models[m.id]).map(m => ({label: SS[m.role], arr: REC.models[m.id], color: color(m.role)})), {label: 'Index fund', arr: REC.index, color: cssv('--bench'), dash: true}]);
 }
 function scatter(rows, B){
   const shape = {conservative: 'circle', balanced: 'rect', aggressive: 'triangle', reactive: 'rectRot'};
-  const ink = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(), line = getComputedStyle(document.documentElement).getPropertyValue('--line').trim();
+  const ink = cssv('--muted'), line = cssv('--line');
   const ds = rows.map(x => ({label: mname(x.m), id: x.m.id, data: [{x: Math.abs(x.dd) * 100, y: x.ret * 100}], backgroundColor: color(x.m.role), pointStyle: shape[x.m.profile], pointRadius: 7, pointHoverRadius: 9}));
-  ds.push({label: 'Index fund', data: [{x: Math.abs(B.dd) * 100, y: B.ret * 100}], backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bench').trim(), pointStyle: 'crossRot', borderColor: getComputedStyle(document.documentElement).getPropertyValue('--bench').trim(), borderWidth: 3, pointRadius: 9});
+  ds.push({label: 'Index fund', data: [{x: Math.abs(B.dd) * 100, y: B.ret * 100}], backgroundColor: cssv('--bench'), pointStyle: 'crossRot', borderColor: cssv('--bench'), borderWidth: 3, pointRadius: 9});
   charts.push(new Chart($('#sc'), {type: 'scatter', data: {datasets: ds}, options: {maintainAspectRatio: false, animation: false,
     onClick: (e, els) => {const d = els[0] && ds[els[0].datasetIndex];if(d && d.id) location.hash = '#/model/' + d.id},
     plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${c.parsed.y >= 0 ? '+' : ''}${c.parsed.y.toFixed(1)}%, worst drop ${c.parsed.x.toFixed(0)}%`}}},
     scales: {x: {reverse: true, title: {display: true, text: '← bigger drop   ·   gentler ride →', color: ink, font: {size: 11}}, ticks: {color: ink, callback: v => v + '%'}, grid: {color: line}},
       y: {title: {display: true, text: 'Gain', color: ink, font: {size: 11}}, ticks: {color: ink, callback: v => (v > 0 ? '+' : '') + v + '%'}, grid: {color: c => c.tick.value === 0 ? ink : line}}}}}));
-}
-function lines(sc){
-  const labels = S.benchmark.equity.filter(e => sc === 'live' ? e[0] >= S.live_start : e[0] < S.live_start).map(e => e[0]);
-  const ms = S.models.filter(m => m.profile === UI.crisk);
-  const ink = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(), line = getComputedStyle(document.documentElement).getPropertyValue('--line').trim();
-  const norm = eq => {const mp = Object.fromEntries(eq);const base = sc === 'live' ? (eq.filter(e => e[0] < S.live_start).at(-1)?.[1] || S.start_cash) : S.start_cash;return labels.map(d => mp[d] == null ? null : mp[d] / base * 10000)};
-  const ds = ms.map(m => ({label: SS[m.role], data: norm(m.equity), borderColor: color(m.role), borderWidth: 2, pointRadius: 0, tension: 0.15}));
-  ds.push({label: 'Index fund', data: norm(S.benchmark.equity), borderColor: getComputedStyle(document.documentElement).getPropertyValue('--bench').trim(), borderDash: [5, 4], borderWidth: 2, pointRadius: 0});
-  charts.push(new Chart($('#lc'), {type: 'line', data: {labels: labels.map(d => fd(d, {day: 'numeric', month: 'short'})), datasets: ds}, options: {maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
-    plugins: {legend: {position: 'bottom', labels: {boxWidth: 12, font: {size: 11}, color: ink}}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${money(c.parsed.y)}`}}},
-    scales: {x: {ticks: {maxTicksLimit: 5, color: ink, maxRotation: 0}, grid: {display: false}}, y: {ticks: {color: ink, callback: v => '$' + (v / 1000).toFixed(1) + 'k'}, grid: {color: line}}}}}));
 }
 
 /* ================= MY MODEL ================= */
@@ -319,10 +369,10 @@ function mine(){
   chooser();
 }
 function chooser(){
-  const yr = scoped('replay').ms;
-  $('#app').innerHTML = `<div class="pagehead"><h2>Choose a model to follow</h2><p class="small muted">Its evening plan and latest moves will appear on Today. Choose by how much drop you could stomach, not just by gains. This is a bookmark, not advice. You can change it any time.</p></div>
+  const w = win(), yr = w ? perf(w).ms : [];
+  $('#app').innerHTML = `<div class="pagehead"><h2>Choose a model to follow</h2><p class="small muted">Its evening plan and latest moves will appear on Today. Choose by how much drop you could stomach, not just by gains. This is a bookmark, not advice. You can change it any time.</p>${w ? `<p class="tiny muted">Figures ${esc(plabel(w))}. ${tag(w)}</p>` : ''}</div>
    ${Object.keys(SS).map(r => `<div class="card tight"><h3>${sic(r)}${esc(SS[r])}</h3><div class="tiny muted" style="padding:0 16px 6px">${esc(S1[r])}</div>
-     ${['conservative', 'balanced', 'aggressive', 'reactive'].map(p => {const x = yr.find(z => z.m.role === r && z.m.profile === p);return `<a class="item" href="#/model/${x.m.id}"><span class="main"><span class="t">${RISK[p]}</span><span class="d" style="display:block">Replay ${pct(x.ret)} · worst drop ${upct(x.dd)}${isTwin(x.m) ? ' · same as Middle so far' : ''}</span></span>${icon.chev}</a>`}).join('')}</div>`).join('')}${foot()}`;
+     ${['conservative', 'balanced', 'aggressive', 'reactive'].map(p => {const x = yr.find(z => z.m.role === r && z.m.profile === p);return `<a class="item" href="#/model/${x.m.id}"><span class="main"><span class="t">${RISK[p]}</span><span class="d" style="display:block">${w ? `${pct(x.ret)} vs index ${pct(x.ret - x.vs)} · worst drop ${upct(x.dd)}` : ''}${isTwin(x.m) ? ' · same as Middle so far' : ''}</span></span>${icon.chev}</a>`}).join('')}</div>`).join('')}${foot()}`;
 }
 function rulesText(p){
   return [`Picks from ${p.universe_top >= 200 ? 'the whole ASX 200' : `the ${p.universe_top} most-traded ASX stocks`}.`,
@@ -336,25 +386,27 @@ async function modelView(id, tab = 'now'){
   const m = S.models.find(x => x.id === id);if(!m){location.replace('#/mine');return}
   $('#app').innerHTML = `<div class="skeleton"></div>`;
   const d = await model(id), T_ = d.tracking || {}, mine_ = store.get('mine', null) === id, c = clock();
-  const rp = segment(m.equity, 'replay'), lvs = segment(m.equity, 'live'), Br = segment(S.benchmark.equity, 'replay'), Bl = segment(S.benchmark.equity, 'live');
-  const L = d.learning || {}, twin = isTwin(m);
-  const take = `In the ${T('replay', 'replay year')} it turned $10,000 into <b>${money(rp.end)}</b> (${pct(rp.ret)}), <b class="${cls(rp.ret - Br.ret)}">${Math.abs((rp.ret - Br.ret) * 100).toFixed(1)} points ${rp.ret >= Br.ret ? 'above' : 'below'} the line</b> set by the index fund. At its worst it was down ${upct(rp.dd)} from a high.`
-    + (lvs.n ? ` In the ${T('live', 'live test')} so far: <b class="${cls(lvs.ret)}">${pct(lvs.ret)}</b> (index fund ${pct(Bl.ret)}).` : '');
+  const L = d.learning || {}, twin = isTwin(m), w = win();
+  const x = w ? perf(w).ms.find(z => z.m.id === id) : null, I = w ? stats(REC.index, w) : null, luck = w ? rolling(id, w) : null;
+  const take = x && x.ret != null ? `${cap(plabel(w))}, $10,000 here became <b>${money(x.end)}</b> (${pct(x.ret)}). The ${T('index', 'index fund')} made ${pct(I.ret)}, so it finished <b class="${cls(x.vs)}">${Math.abs(x.vs * 100).toFixed(1)} points ${x.vs >= 0 ? 'above' : 'below'} the line</b>. At its worst it was down ${upct(x.dd)} from a high.` : 'No record for that period.';
   const tabs = [['now', 'Now & next'], ['trades', 'Trades'], ['record', 'Track record'], ['rules', 'Rules']];
   $('#app').innerHTML = `<a class="back" href="#/compare">‹ All models</a>
    <div class="pagehead"><div class="kicker" style="color:var(--r-${m.role})">${esc(SS[m.role])}</div><div class="row between"><h2>${esc(mname(m))}</h2>
      <button class="btn ${mine_ ? 'primary' : ''}" data-fn="pin" data-arg="${m.id}" aria-pressed="${mine_}">${icon.star}${mine_ ? 'My pick' : 'Follow'}</button></div>
      <p class="small muted">${esc(S1[m.role])}. Copies ${esc(d.role_info.copies.toLowerCase())}. ${esc(RISK[m.profile])} risk: ${esc(d.profile_info.description)}</p></div>
-   <div class="card"><span class="chip replay" style="margin-bottom:8px">Replay: flattered</span><p class="lead" style="font-size:16px">${take}</p>
-     ${twin ? `<p class="small muted" style="margin:8px 0 0">This is the news-reacting twin of ${esc(SS[m.role])} · Middle. It hasn’t made a ${T('newsTrade', 'news trade')} yet, so its numbers are identical. The comparison starts with its first reaction.</p>` : ''}</div>
-   <div class="stats">
-     <div class="stat"><span class="k">Value now</span><span class="v">${money(m.metrics.equity)}</span><span class="h">from $10,000</span></div>
-     <div class="stat"><span class="k">${T('vsIndex')}</span><span class="v ${cls(rp.ret - Br.ret)}">${pts(rp.ret - Br.ret)}</span><span class="h">replay year</span></div>
-     <div class="stat"><span class="k">${T('drop')}</span><span class="v">${upct(rp.dd)}</span><span class="h">${bumpy(rp.vol)} ride</span></div>
-     <div class="stat"><span class="k">${T('rightCalls')}</span><span class="v">${L.resolved ? `${Math.round(L.hit_rate * L.resolved)} of ${L.resolved}` : '–'}</span><span class="h">3-month predictions</span></div>
-   </div>
+   <div class="card">${picker()}</div>
+   ${w ? `<div class="card"><div class="row between" style="margin-bottom:8px"><span class="tiny muted">${esc(cap(plabel(w)))}</span>${tag(w)}</div>
+     ${x && x.ret != null ? trio(x.ret, I.ret) : ''}
+     <p class="lead" style="font-size:16px;margin-top:12px">${take}</p>
+     ${twin ? `<p class="small muted" style="margin:8px 0 0">This is the news-reacting twin of ${esc(SS[m.role])} · Middle. News reactions can’t be simulated on the past, so its record matches Middle until its first live ${T('newsTrade', 'news trade')}.</p>` : ''}
+     <div class="chartbox" style="height:200px;margin-top:12px"><canvas id="mc"></canvas></div></div>
+   ${luck ? `<div class="card"><h3>Lucky start?</h3><div class="big">${tens(luck)} in 10</div>
+     <p class="small" style="margin:4px 0 0">Over every ${esc(winName(w))} window since ${REC.dates[0].slice(0, 4)} (${luck.n} start dates), this model finished above the index fund ${tens(luck)} times in 10.</p>
+     <div class="luckbar" aria-hidden="true"><i style="width:${luck.wins / luck.n * 100}%"></i></div>
+     <p class="small muted" style="margin:8px 0 0">Its best window was ${pts(luck.best)} ahead, its worst ${pts(luck.worst)}, and the middle one ${pts(luck.median)}. ${T('startDate', 'Why the start date matters')}</p></div>` : ''}` : noWin()}
    <div class="seg" style="margin-top:14px">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-href="#/model/${id}/${k}">${l}</button>`).join('')}</div>
    <div id="tab">${{now: nowTab, trades: tradesTab, record: recordTab, rules: rulesTab}[tab](d, m, c)}</div>${foot()}`;
+  if(w && x && x.ret != null) valueChart($('#mc'), w, [{label: mname(m), arr: REC.models[id], color: color(m.role)}, {label: 'Index fund', arr: REC.index, color: cssv('--bench'), dash: true}]);
 }
 function checksList(cs){return `<ul class="checks">${(cs || []).map(c => `<li><span class="mark ${c.pass === true ? 'ok' : c.pass === false ? 'no' : 'na'}">${c.pass === true ? '✓' : c.pass === false ? '✗' : '•'}</span><span><b>${esc(c.name)}</b>: ${esc(c.value)}<span class="why">${esc(c.why)}</span></span></li>`).join('')}</ul>`}
 function linksList(ls){if(!ls || !ls.length) return '';return `<ul class="links">${ls.map(l => `<li><span class="chip" style="margin-right:6px">${esc(l.kind)}</span>${l.price_sensitive ? '<span class="chip warn" style="margin-right:6px">Price sensitive</span>' : ''}<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a> <span class="tiny muted">${esc(l.date ? fd(l.date) : '')}${l.source ? ' · ' + esc(l.source) : ''}</span></li>`).join('')}</ul>`}
@@ -451,10 +503,11 @@ async function training(){
       <p class="tiny muted" style="margin:6px 0 0">Now using: ${esc(x.current.label)}. Best over the last 3 years: ${esc(x.best.label)}.</p></details>`;
   };
   $('#app').innerHTML = `<a class="back" href="#/compare">‹ Compare</a>
-   <div class="pagehead"><h2>Can any model beat the index fund?</h2>
-   <p class="small muted">Each test year is scored using only rules picked from the ${R.train_years} years before it, so the model never sees the year it's tested on. That's the honest way to check whether tuning helps, rather than just memorising the past.</p></div>
+   <div class="pagehead"><div class="kicker accent">A stricter test</div><h2>Was it skill or hindsight?</h2>
+   <p class="small muted">The track record on every other screen runs each model’s <i>current</i> rules on past prices. Those rules were chosen knowing how the past turned out, so the record flatters them. This test asks a harder question: if the rules had been re-picked each year using only the ${R.train_years} years before it, would the model still have beaten the index fund in the year it hadn’t seen?</p></div>
+   <div class="banner"><div><b>These numbers won’t match the track record, on purpose</b>It’s a different test: ${esc(yrs)} only, rules re-picked each year, each year scored on its own and then chained. Use the track record to see what happened; use this page to judge how much of it was skill.</div></div>
    ${R.data_source !== 'live' ? '<div class="banner"><div><b>Test data</b>These results come from a fake market.</div></div>' : ''}
-   <div class="card"><div class="big">${beatIdx} of ${tested.length}</div><p class="small" style="margin:4px 0 0">models beat the index fund over all test years (${yr(yrs)}) after costs, using trained rules. Training beat the default rules for ${beatDef} of ${tested.length}.</p>
+   <div class="card"><button class="chip replay term" data-term="simulated" style="margin-bottom:8px">Simulated · stricter test</button><p class="small" style="margin:0">With rules picked without hindsight, <b>${beatIdx} of ${tested.length}</b> models beat the index fund over ${yr(yrs)} after costs. Re-picking rules each year beat simply keeping the default rules for ${beatDef} of ${tested.length}.</p>
    <p class="tiny muted" style="margin:8px 0 0">Data ${esc(fd(R.data_from))} to ${esc(fd(R.data_to))} · updated ${esc(fd(R.generated_at.slice(0, 10)))} · rules only change in Jan, Apr, Jul and Oct, and only with clear evidence.</p></div>
    <div class="banner"><div><b>Why these results are still flattered</b>${R.caveats.map(c => esc(c)).join(' ')}</div></div>
    ${(R.changelog || []).length ? `<div class="card"><h3>Rule changes so far</h3><ul class="small" style="padding-left:18px;margin:0">${R.changelog.slice(-12).reverse().map(c => `<li><b>${esc(fd(c.date))}</b> · ${esc(mname(S.models.find(q => q.id === c.model) || {role: c.model.split('-')[0], profile: c.model.split('-')[1]}))}: ${esc(c.reason)}</li>`).join('')}</ul></div>` : ''}
@@ -475,7 +528,7 @@ async function tradeView(mid, tid){
   $('#app').innerHTML = `<a class="back" href="#/model/${mid}/trades">‹ ${esc(mname(m))}</a>
    <div class="pagehead"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip ${t.side}">${verb}</span>${t.intraday ? chip.now(t.time) : chip.done(t.date)}${chip.phase(t.phase)}</div>
      <h2 style="margin-top:8px">${verb} ${esc(t.name)} <span class="muted">(${esc(t.code)})</span></h2></div>
-   ${t.phase !== 'live' ? `<div class="banner"><div><b>Replay trade</b>Made during the practice run on the past year, not in real time. ${T('replay', 'What that means')}</div></div>` : ''}
+   ${t.phase !== 'live' ? `<div class="banner"><div><b>Simulated trade</b>Made in the run that set up today’s holdings, which started with cash on ${esc(fd(S.first_date))}. It wasn’t made in real time. ${T('simulated', 'What that means')}</div></div>` : ''}
    <div class="card"><div class="small muted" style="margin-bottom:4px">Why, in one line</div><p class="lead">${esc(t.summary)}</p>
      <div class="timeline" style="margin-top:16px">${tl}</div></div>
    <div class="stats">
@@ -487,7 +540,7 @@ async function tradeView(mid, tid){
    ${pred ? `<div class="card"><h3>The prediction behind it</h3><p class="small">“${esc(pred.claim)}”, made ${esc(fd(pred.made_on))}, ${T('confidence', Math.round(pred.confidence * 100) + '% sure')}.</p>
      <p style="margin:0">${pred.status === 'open' ? `<span class="chip planned">${icon.clock}Still running · due around ${esc(fd(addDays(pred.made_on, 91)))}</span>` : `<span class="chip ${pred.correct ? 'buy' : 'sell'}">${pred.correct ? 'Came true' : 'Didn’t come true'}</span> <span class="small ${cls(pred.excess)}">${pts(pred.excess)} vs index fund</span>${pred.cause ? `<br><span class="small muted">${esc(pred.cause)}</span>` : ''}`}</p></div>` : ''}
    ${t.checks && t.checks.length ? `<div class="card"><h3>Checks at the time</h3>${checksList(t.checks)}</div>` : ''}
-   ${(t.links || []).length ? `<div class="card"><h3>Sources at the time</h3>${linksList(t.links)}${t.phase !== 'live' ? '<p class="tiny muted" style="margin:8px 0 0">Replay trades link to a dated news search and the company page, since past announcements weren’t recorded.</p>' : ''}</div>` : ''}
+   ${(t.links || []).length ? `<div class="card"><h3>Sources at the time</h3>${linksList(t.links)}${t.phase !== 'live' ? '<p class="tiny muted" style="margin:8px 0 0">Simulated trades link to a dated news search and the company page, since past announcements weren’t recorded.</p>' : ''}</div>` : ''}
    ${foot()}`;
 }
 
@@ -523,7 +576,7 @@ function about(){
   $('#app').innerHTML = `<div class="pagehead"><h2>How Tideline works</h2><p class="tagline">Above the line, or below it.</p></div>
    <div class="card"><p>${S.models.length} practice portfolios each started with ${money(S.start_cash)}. Each copies one investing <b>${T('style', 'style')}</b> at one <b>${T('risk', 'risk setting')}</b>, and every one is measured against an ${T('index', 'index fund')}.</p>
    <p>Every evening after the market closes, each model checks its holdings and, on review days, looks for new stocks. Its trades happen at <b>10:00 the next trading day</b>, so you always see the plan before it happens. Only the “+ news” models trade during the day.</p>
-   <p style="margin:0">Results before ${esc(fdy(S.live_start))} are a ${T('replay', 'replay')} of the past year and flatter the models. From then on it’s the ${T('live', 'live test')}.</p></div>
+   <p style="margin:0">Each model has one track record. Before ${esc(fdy(S.live_start))} it’s ${T('simulated', 'simulated')}: today’s rules run on prices back to ${esc(fdy(REC.dates[0]))}, which flatters the models. From then on it’s ${T('live', 'live')}. Every number says which, and a period that crosses the line says how many of its days are live.</p></div>
    <h2>The four styles</h2>${Object.entries(S.roles).map(([k, r]) => `<div class="card"><div class="row">${sic(k)}<b>${esc(r.name)}</b></div><p class="small" style="margin:6px 0 4px">${esc(r.description)}</p><div class="tiny muted">Copies ${esc(r.copies)}</div></div>`).join('')}
    <h2>The four risk settings</h2>${S.profiles.map(p => `<div class="card"><b>${RISK[p.id]}</b> <span class="tiny muted">(${esc(p.name)} in the code)</span><ul class="small" style="padding-left:18px;margin:6px 0 0">${rulesText(p).map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}
    <h2 id="terms">What the words mean</h2><div class="card tight">${Object.entries(G).map(([k, g]) => `<details class="x"><summary><span class="main grow"><span class="t">${esc(g.label)}</span><span class="d" style="display:block">${esc(g.was)}</span></span>${icon.chev}</summary><div class="body" style="padding-left:16px"><p class="small" style="margin:0">${esc(g.text)}</p></div></details>`).join('')}</div>
@@ -555,8 +608,7 @@ function ics(){
 /* ---------- events (no inline handlers: CSP) ---------- */
 const FN = {
   setRisk: a => {UI.risk = a;store.set('risk', a);route(true)},
-  setWhen: a => {UI.when = a;route(true)},
-  setScope: a => {UI.scope = a;route(true)},
+  setPeriod: a => {UI.period = a;store.set('period', a);route(true)},
   setSort: a => {UI.sort = a;route(true)},
   setCRisk: a => {UI.crisk = a;route(true)},
   setTx: a => {UI.txf = a;UI.txn = 60;route(true)},
@@ -575,4 +627,10 @@ document.addEventListener('click', e => {
   const r = e.target.closest('[data-href]');if(r && !e.target.closest('a')) location.hash = r.dataset.href;
 });
 document.addEventListener('keydown', e => {if(e.key === 'Escape') closeSheet()});
+document.addEventListener('change', e => {
+  const k = e.target.dataset && e.target.dataset.cust;if(!k || !e.target.value) return;
+  const c = {...UI.custom, [k]: e.target.value};
+  if(c.from > c.to){if(k === 'from') c.to = c.from;else c.from = c.to}
+  UI.custom = c;store.set('custom', c);route(true);
+});
 load();
