@@ -136,6 +136,13 @@ def main(argv=None):
     if md.source == "live":
         from . import data
         data.save_snapshot(md, dates[-1].date().isoformat())
+        try:  # add the evening's headlines to the news archive
+            from .intraday import fetch_headlines, archive_news
+            from zoneinfo import ZoneInfo
+            from datetime import datetime as _dt
+            archive_news(_dt.now(ZoneInfo("Australia/Sydney")).date().isoformat(), fetch_headlines(hours=12))
+        except Exception as e:
+            log.warning("News archive update failed: %s", e)
         try:  # keep today's news-watch log on the Market page
             old_macro = json.loads((config.SITE_DATA_DIR / "macro.json").read_text())
             if "news_watch" in old_macro:

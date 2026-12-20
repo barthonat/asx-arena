@@ -506,6 +506,8 @@ def fetch_macro():
                 "chg_1m": float(h.iloc[-1] / h.iloc[-22] - 1) if len(h) > 22 else None,
                 "chg_1y": float(h.iloc[-1] / h.iloc[0] - 1),
                 "above_200d": bool(last > h.tail(200).mean()) if len(h) >= 200 else None,
+                "spark": [round(float(v), 4) for v in h.tail(63).values],
+                "spark_from": h.tail(63).index[0].date().isoformat(),
             })
         except Exception as e:
             log.warning("Macro %s failed: %s", tk, e)

@@ -140,3 +140,16 @@ def test_cash_earns_interest():
     s = {"quality-conservative": new_state("quality-conservative")}
     a.run(s, new_benchmark(), 300, 499)
     assert s["quality-conservative"]["interest_earned"] > 0
+
+
+def test_news_archive(tmp_path, monkeypatch):
+    import json
+    from arena import config, intraday
+    monkeypatch.setattr(config, "SITE_DATA_DIR", tmp_path)
+    h1 = {"title": "A", "published": "2026-12-21T10:05+11:00", "time": "10:05", "date": "2026-12-21", "image": None}
+    h2 = {"title": "B", "published": "2026-12-21T11:00+11:00", "time": "11:00", "date": "2026-12-21", "image": "https://x/y.jpg"}
+    intraday.archive_news("2026-12-21", [h1])
+    intraday.archive_news("2026-12-21", [h2], actions=[{"action": "sold"}])
+    day = json.loads((tmp_path / "news" / "2026-12-21.json").read_text())
+    assert [h["title"] for h in day["headlines"]] == ["B", "A"] and day["actions"]
+    assert json.loads((tmp_path / "news" / "index.json").read_text())["days"] == ["2026-12-21"]

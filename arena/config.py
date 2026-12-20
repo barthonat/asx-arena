@@ -77,6 +77,11 @@ HEADLINE_TOPICS = {
     "Wall Street": "Wall Street stocks S&P 500 today",
     "ASX": "ASX 200 shares today",
 }
+# Publisher feeds that include article images (shown in the News tab)
+NEWS_FEEDS = [
+    {"name": "The Motley Fool Australia", "url": "https://www.fool.com.au/feed/", "topic": "ASX"},
+]
+NEWS_ARCHIVE_DAYS = 120
 CLAUDE_MODEL = "claude-haiku-5-5"   # used only if ANTHROPIC_API_KEY is set
 
 ROLES = {

@@ -126,9 +126,34 @@ def claude_read(company_items, headlines):
 # --------------------------------------------------------------------------
 # data
 # --------------------------------------------------------------------------
-def fetch_headlines(hours=3):
+def _image_of(e):
+    """An https image for a feed item: media tags, enclosure, or the first <img> in its content."""
+    for key in ("media_content", "media_thumbnail"):
+        for m in e.get(key) or []:
+            u = m.get("url", "")
+            if u.startswith("https://"):
+                return u
+    for l in e.get("links") or []:
+        if l.get("rel") == "enclosure" and str(l.get("type", "")).startswith("image") and l.get("href", "").startswith("https://"):
+            return l["href"]
+    html = " ".join(c.get("value", "") for c in (e.get("content") or [])) + " " + e.get("summary", "")
+    m = re.search(r'<img[^>]+src=["\'](https://[^"\']+)["\']', html)
+    return m.group(1) if m else None
+
+
+def _item(e, topic, source, pub):
+    local = pub.replace(tzinfo=ZoneInfo("UTC")).astimezone(SYD)
+    title = re.sub(r"<[^>]+>", "", e.get("title", "")).strip()
+    return {"topic": topic, "title": title, "url": e.get("link", ""), "source": source,
+            "time": local.strftime("%H:%M"), "date": local.date().isoformat(),
+            "published": local.isoformat(timespec="minutes"), "image": _image_of(e)}
+
+
+def fetch_headlines(hours=3, feed_hours=24):
+    """Market headlines: Google News topic searches (last `hours`) plus publisher
+    feeds with images (last `feed_hours`). Each item has a Sydney date and time."""
     import feedparser
-    cutoff = datetime.utcnow() - timedelta(hours=hours)
+    now = datetime.utcnow()
     out, seen = [], set()
     for topic, q in config.HEADLINE_TOPICS.items():
         url = f"https://news.google.com/rss/search?q={quote(q)}+when:1d&hl=en-AU&gl=AU&ceid=AU:en"
@@ -141,14 +166,49 @@ def fetch_headlines(hours=3):
                 pub = datetime(*e.published_parsed[:6])
             except Exception:
                 continue
-            title = e.get("title", "")
-            if pub < cutoff or title in seen:
+            it = _item(e, topic, (e.get("source") or {}).get("title", ""), pub)
+            if pub < now - timedelta(hours=hours) or it["title"] in seen:
                 continue
-            seen.add(title)
-            out.append({"topic": topic, "title": title, "url": e.get("link", ""),
-                        "source": (e.get("source") or {}).get("title", ""),
-                        "time": pub.replace(tzinfo=ZoneInfo("UTC")).astimezone(SYD).strftime("%H:%M")})
+            seen.add(it["title"])
+            out.append(it)
+    for f in config.NEWS_FEEDS:
+        try:
+            feed = feedparser.parse(f["url"])
+        except Exception:
+            continue
+        for e in feed.entries[:20]:
+            try:
+                pub = datetime(*e.published_parsed[:6])
+            except Exception:
+                continue
+            it = _item(e, f["topic"], f["name"], pub)
+            if pub < now - timedelta(hours=feed_hours) or it["title"] in seen:
+                continue
+            seen.add(it["title"])
+            out.append(it)
     return out
+
+
+def archive_news(day, headlines, announcements=None, actions=None, index_change=None):
+    """Save the day's news to site/data/news/<date>.json (merging with what is
+    already there) and keep an index of available days."""
+    d = config.SITE_DATA_DIR / "news"
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / f"{day}.json"
+    old = json.loads(p.read_text()) if p.exists() else {}
+    heads = {h["title"]: h for h in old.get("headlines", [])}
+    for h in headlines:
+        heads[h["title"]] = {**heads.get(h["title"], {}), **h}
+    rec = {"date": day,
+           "headlines": sorted(heads.values(), key=lambda h: h.get("published", h.get("time", "")), reverse=True)[:150],
+           "announcements": announcements if announcements is not None else old.get("announcements", []),
+           "actions": actions if actions is not None else old.get("actions", []),
+           "index_change": index_change if index_change is not None else old.get("index_change")}
+    p.write_text(json.dumps(rec))
+    days = sorted({x.stem for x in d.glob("20*.json")}, reverse=True)
+    for x in days[config.NEWS_ARCHIVE_DAYS:]:
+        (d / f"{x}.json").unlink(missing_ok=True)
+    (d / "index.json").write_text(json.dumps({"days": days[:config.NEWS_ARCHIVE_DAYS]}))
 
 
 def fetch_live_prices(tickers):
@@ -359,6 +419,7 @@ class Watch:
         self.actions = nw.get("actions", []) if same_day else []
         self.anns_today = nw.get("announcements", []) if same_day else []
         self.headlines = nw.get("headlines", []) if same_day else []
+        self.day_headlines = list(self.headlines)
         self.prices, self.pdate = {}, None
         self.claude_used = False
         self.ann_fail = 0
@@ -443,6 +504,7 @@ class Watch:
                         new_heads[m["i"]]["read"] = {"impact": int(np.clip(m.get("impact", 0), -2, 2)),
                                                      "sectors": m.get("sectors", []),
                                                      "reason": m.get("reason", ""), "reader": "Claude"}
+            self.day_headlines = new_heads + [h for h in self.day_headlines if h["title"] not in {n["title"] for n in new_heads}]
             self.headlines = (new_heads + self.headlines)
             cutoff = (datetime.now(SYD) - timedelta(hours=3)).strftime("%H:%M")
             self.headlines = [h for h in self.headlines if h.get("time", "99") >= cutoff][:60]
@@ -485,11 +547,14 @@ class Watch:
             "index_change": self.prices.get(config.INDEX, {}).get("chg") if self.pdate else None,
             "prices_as_of": now.strftime("%H:%M") + " (about 20 minutes delayed)" if self.pdate else None,
             "shock": bool(getattr(self, "shock", False)),
-            "headlines": self.headlines[:40], "announcements": self.anns_today, "actions": self.actions,
+            "headlines": sorted(self.day_headlines, key=lambda h: h.get("published", h.get("time", "")), reverse=True)[:80],
+            "announcements": self.anns_today, "actions": self.actions,
             "model_today": self.model_today() if self.pdate else {},
             "intervals": {"announcements_min": self.ANN_EVERY // 60, "prices_min": self.PRICE_EVERY // 60,
                           "headlines_min": self.HEAD_EVERY // 60},
         }
+        archive_news(self.today, self.day_headlines, self.anns_today, self.actions,
+                     self.macro["news_watch"]["index_change"])
         summary_p = config.SITE_DATA_DIR / "summary.json"
         prev = json.loads(summary_p.read_text()) if summary_p.exists() else {}
         md = SimpleNamespace(source="live", fundamentals_asof=prev.get("fundamentals_asof", ""), macro=self.macro)
