@@ -123,6 +123,23 @@ def learning(preds):
     return out
 
 
+_LC = None
+def _last_closes():
+    """Latest saved close per ticker (for estimating share counts on planned buys)."""
+    global _LC
+    if _LC is None:
+        _LC = {}
+        try:
+            import pandas as _pd
+            p = config.HISTORY_DIR / "close_pit.csv"
+            if p.exists():
+                df = _pd.read_csv(p).sort_values("date")
+                _LC = df.groupby("ticker")["close"].last().to_dict()
+        except Exception:
+            _LC = {}
+    return _LC
+
+
 def build_site(states, bench, live_start, md, out_dir=None, notes=None, write_macro=True):
     out_dir = out_dir or config.SITE_DATA_DIR
     (out_dir / "models").mkdir(parents=True, exist_ok=True)
@@ -144,6 +161,10 @@ def build_site(states, bench, live_start, md, out_dir=None, notes=None, write_ma
             o = next((x for x in s.get("pending", []) if x["ticker"].replace(".AX", "") == po["code"] and x["side"] == po["side"]), None)
             if po["side"] == "buy" and o:
                 po["amount"] = round(o.get("target_value", 0), 2)
+                px = _last_closes().get(o["ticker"])
+                if px:
+                    po["last_close"] = round(px, 4)
+                    po["est_shares"] = int(po["amount"] // (px * (1 + config.SLIPPAGE)))
             elif po["side"] == "sell":
                 pos = s.get("positions", {}).get(po["code"] + ".AX")
                 h = next((x for x in (s.get("tracking") or {}).get("holdings", []) if x.get("code") == po["code"]), None)
