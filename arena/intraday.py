@@ -317,7 +317,9 @@ def fetch_live_prices(tickers):
     if df is None or df.empty:
         return {}, None
     close = df["Close"] if isinstance(df.columns, pd.MultiIndex) else df[["Close"]]
+    opn = df["Open"] if isinstance(df.columns, pd.MultiIndex) else df[["Open"]]
     close.index = pd.to_datetime(close.index).tz_localize(None)
+    opn.index = close.index
     today = datetime.now(SYD).date()
     if close.index[-1].date() != today:
         return {}, None   # Yahoo hasn't started today's bar yet
@@ -325,7 +327,9 @@ def fetch_live_prices(tickers):
     for t in close.columns:
         s = close[t].dropna()
         if len(s) >= 2 and s.index[-1].date() == today:
-            out[t] = {"price": float(s.iloc[-1]), "prev": float(s.iloc[-2]), "chg": float(s.iloc[-1] / s.iloc[-2] - 1)}
+            o = opn[t].get(s.index[-1]) if t in opn.columns else None
+            out[t] = {"price": float(s.iloc[-1]), "prev": float(s.iloc[-2]), "chg": float(s.iloc[-1] / s.iloc[-2] - 1),
+                      "open": float(o) if o is not None and not pd.isna(o) and o > 0 else None}
     return out, today
 
 
@@ -547,6 +551,7 @@ class Watch:
         same_day = nw.get("date") == self.today
         self.actions = nw.get("actions", []) if same_day else []
         self.anns_today = nw.get("announcements", []) if same_day else []
+        self.open_fills = nw.get("open_fills", []) if same_day else []
         self.headlines = nw.get("headlines", []) if same_day else []
         self.day_headlines = list(self.headlines)
         self.prices, self.pdate = {}, None
@@ -559,7 +564,7 @@ class Watch:
         priority, everything, names = set(), set(), {}
         for s in list(self.states.values()) + list((self.fstates or {}).values()):
             react_model = s["profile"] in config.REACTIVE_BASE
-            for t in s["positions"]:
+            for t in list(s["positions"]) + [o["ticker"] for o in s.get("pending", [])]:
                 everything.add(t)
                 if react_model:
                     priority.add(t)
@@ -583,6 +588,40 @@ class Watch:
                     label, reason = classify_company(a["headline"])
                     new.append({**a, "ticker": t, "code": t[:-3], "label": label, "reason": reason, "reader": "keywords"})
         return new
+
+    def update_open_fills(self):
+        """This morning's planned trades, priced at today's opening price (delayed data).
+        The evening run records the official fill; this shows it during the day."""
+        if not self.pdate or str(self.pdate) != self.today:
+            return False
+        now = datetime.now(SYD)
+        if now.hour == 10 and now.minute < 12:
+            return False   # the ASX opens in groups until about 10:10
+        before = len(self.open_fills)
+        done = {(f["mode"], f["model"], f["code"], f["side"]) for f in self.open_fills}
+        names = {}
+        for mode, states in (("record", self.states), ("fresh", self.fstates or {})):
+            for mid, st in states.items():
+                for o in st.get("pending", []):
+                    key = (mode, mid, o["ticker"].replace(".AX", ""), o["side"])
+                    px = self.prices.get(o["ticker"], {}).get("open")
+                    if key in done or not px:
+                        continue
+                    buy = o["side"] == "buy"
+                    fill = px * (1 + config.SLIPPAGE) if buy else px * (1 - config.SLIPPAGE)
+                    if buy:
+                        shares = int(min(o.get("target_value", 0), max(st["cash"] - config.BROKERAGE, 0)) // fill)
+                    else:
+                        shares = st["positions"].get(o["ticker"], {}).get("shares", 0)
+                    if shares <= 0:
+                        continue
+                    value = shares * fill
+                    self.open_fills.append({"mode": mode, "model": mid, "side": o["side"], "code": key[2],
+                                            "open": round(px, 4), "fill_price": round(fill, 4), "shares": shares,
+                                            "value": round(value, 2),
+                                            "total": round(value + config.BROKERAGE if buy else value - config.BROKERAGE, 2),
+                                            "seen_at": now.strftime("%H:%M")})
+        return len(self.open_fills) > before
 
     def poll_headlines(self):
         known = {h["title"] for h in self.headlines}
@@ -625,6 +664,8 @@ class Watch:
         if price_due:
             self.last["price"] = now_ts
             self.poll_prices(everything)
+            if self.update_open_fills():
+                changed = True
         if new_anns or new_heads:
             claude = claude_read(new_anns, new_heads)   # only called when something is new
             if claude:
@@ -689,6 +730,7 @@ class Watch:
             "headlines": sorted(self.day_headlines, key=lambda h: h.get("published", h.get("time", "")), reverse=True)[:80],
             "announcements": self.anns_today, "actions": self.actions,
             "model_today": self.model_today() if self.pdate else {},
+            "open_fills": self.open_fills,
             "model_today_fresh": self.model_today(self.fstates) if (self.pdate and self.fstates) else {},
             "intervals": {"announcements_min": self.ANN_EVERY // 60, "prices_min": self.PRICE_EVERY // 60,
                           "headlines_min": self.HEAD_EVERY // 60},
