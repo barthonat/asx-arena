@@ -248,7 +248,8 @@ function statusCard(){
   const step = {pre: -1, open: 1, post: 2, evening: 3, weekend: 4}[c.state];
   const tl = [['10:00', 'Open: plans fill'], ['During', 'News models act'], ['4:10pm', 'Close'], ['~7:30pm', 'Review: new plans']]
     .map(([t, l], i) => `<div class="${i < step ? 'past' : ''} ${i === step || (step === 4 && i === 0) || (step === -1 && i === 0) ? 'cur' : ''}">${t}<br>${l}</div>`).join('');
-  const live = lv === 0
+  const live = FRESH() ? (lv <= 0 ? `<hr><p class="small" style="margin:0"><span class="chip live">Fresh start</span> every model holds $10,000 in cash. Its first orders fill at the open on <b>${fd(c.nextOpen)}</b>; results appear after that day’s close.</p>` : `<hr><p class="small" style="margin:0"><span class="chip live">Fresh start</span> day ${lv}. Everything in this mode is live.</p>`)
+   : lv === 0
     ? `<hr><p class="small" style="margin:0"><span class="chip live">Live</span> results start with the open on <b>${fd(isWeekday(S.live_start) ? S.live_start : nextTradingDay(S.live_start))}</b>. Until then every number here is ${T('simulated', 'simulated')}: today’s rules run on past prices.</p>`
     : lv < 20 ? `<hr><p class="small" style="margin:0"><span class="chip live">Live</span> day ${lv}. Each number says how much of its period is live; the rest is ${T('simulated', 'simulated')}.</p>` : '';
   return `<div class="card"><div class="status ${c.state === 'open' ? 'open' : ''}"><div class="icon">${msgs[2]}</div><div><b class="ttl">${msgs[0]}</b><span class="small muted">${msgs[1]}</span></div></div><div class="timeline">${tl}</div>${live}</div>`;
@@ -444,7 +445,7 @@ function portfoliosCard(){
   const be = S.benchmark.equity || [], bchg = be.length > 1 ? be.at(-1)[1] / be.at(-2)[1] - 1 : null;
   const groups = ['quality', 'earnings', 'trend', 'positioning'].filter(r => UI.sty === 'all' || UI.sty === r || UI.sty === 'follow');
   const body = noFollow() || groups.filter(r => rows.some(x => x.m.role === r)).map(r => `<div class="grp">${sic(r)}<b>${esc(SS[r])}</b></div>` + rows.filter(x => x.m.role === r).map(x =>
-    `<a class="item" href="#/model/${x.m.id}"><span class="main"><span class="t">${esc(RISK[x.m.profile])}</span></span><span class="r"><b>${money(x.v)}</b><br><span class="tiny ${cls(x.d)}">${x.d == null ? '–' : (x.d >= 0 ? '+' : '−') + money(Math.abs(x.d)).replace('$', '$')} (${pct(x.chg)})</span></span></a>`).join('')).join('');
+    `<a class="item" href="#/model/${x.m.id}"><span class="main"><span class="t">${esc(RISK[x.m.profile])}</span></span><span class="r"><b>${money(x.v)}</b><br><span class="tiny ${cls(x.d)}">${x.d == null ? (FRESH() ? 'All cash · first buys at the open' : '–') : (x.d >= 0 ? '+' : '−') + money(Math.abs(x.d)) + ' (' + pct(x.chg) + ')'}</span></span></a>`).join('')).join('');
   return `<div class="card tight"><h3>How each portfolio is doing</h3><div class="tiny muted" style="padding:0 16px 8px">${when}. Each started with ${money(S.start_cash)}.${bchg != null && !intraday ? ` Index fund that day: <b class="${cls(bchg)}">${pct(bchg)}</b>.` : ''}</div>${styFilter()}${body}</div>`;
 }
 
