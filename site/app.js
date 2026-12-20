@@ -8,7 +8,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
 const G = window.GLOSS, RISK = window.RISK, SS = window.STYLE_SHORT, S1 = window.STYLE_ONELINE, REASON = window.REASON;
-let S = null, M = {}, charts = [], ALL = null;
+let S = null, M = {}, charts = [], ALL = null, THEMES = {};
 const cache = {};
 const store = {get(k, d){try{const v = localStorage.getItem('arena.' + k);return v == null ? d : JSON.parse(v)}catch(e){return d}},
   set(k, v){try{localStorage.setItem('arena.' + k, JSON.stringify(v))}catch(e){}}};
@@ -178,6 +178,7 @@ async function load(){
   try{S = await getJSON('data/summary.json')}catch(e){
     $('#app').innerHTML = `<div class="card empty"><b>Couldn’t load Tideline’s data.</b>Check your connection and pull down to refresh. If it keeps happening, the evening job may have failed; see the Actions tab on GitHub.</div>`;return}
   try{M = await getJSON('data/macro.json')}catch(e){M = {}}
+  try{THEMES = await getJSON('data/themes.json')}catch(e){THEMES = {}}
   try{H = await getJSON('data/history.json');buildRecord()}catch(e){H = null;REC = null}
   if(!REC){$('#app').innerHTML = `<div class="card empty"><b>Couldn’t load the track record.</b>The file data/history.json is missing or unreadable. It’s rebuilt every Saturday; if it keeps happening, check the Actions tab on GitHub.</div>`;return}
   if(!UI.custom.to || UI.custom.to > REC.dates.at(-1)) UI.custom = {from: shiftBack(REC.dates.at(-1), 'Y'), to: REC.dates.at(-1)};
@@ -368,10 +369,21 @@ const styOk = id => {const m = S.models.find(x => x.id === id);if(UI.sty === 'fo
 const noFollow = () => UI.sty === 'follow' && !follows().length ? `<div class="empty" style="padding:14px">You’re not following any model yet. Open one and tap “Follow”. <a href="#/mine">Choose models ›</a></div>` : '';
 
 /* ---------- today's headlines ---------- */
+function themeBlock(th, open){
+  if(!th) return '';
+  return `<details class="theme"${open ? ' open' : ''}><summary>The bigger picture: ${esc(th.title)}</summary>
+    <p>${esc(th.world)}</p>
+    <div class="chain">${(th.chain || []).map(x => `<span>${esc(x)}</span>`).join('<i>→</i>')}</div>
+    <p><b class="pos">Often gain on the ASX:</b> ${esc(th.winners)}</p>
+    <p><b class="neg">Often lose:</b> ${esc(th.losers)}</p>
+    <p class="muted"><b>Watch next:</b> ${esc(th.watch)}</p></details>`;
+}
 function headRow(h, imp){
   const r = h.read || {}, why = r.why || r.reason || '';
   const sc = r.impact || 0, word = sc > 0 ? 'Likely positive' : sc < 0 ? 'Likely negative' : 'Little effect';
-  return `<div class="item hrow" style="cursor:default">${h.image && /^https:\/\//.test(h.image) ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none">` : ''}<span class="main"><a href="${esc(safeUrl(h.url))}" target="_blank" rel="noopener noreferrer" class="t" style="font-weight:500">${esc(h.title)}</a><span class="d" style="display:block">${h.date ? esc(fd(h.date)) + ', ' : ''}${esc(h.time)}${h.source ? ' · ' + esc(h.source) : ''} · ${esc(h.topic)}</span>${why ? `<span class="why"><b>${word} (${sc > 0 ? '+' : ''}${sc}).</b> ${esc(why)}</span>` : ''}</span><button class="whybtn" data-fn="why" title="${esc(why ? word + ': ' + why : word)}" aria-label="Why: ${esc(word)}">${imp(sc)}</button></div>`;
+  const ths = (r.themes || []).map(k => THEMES[k]).filter(Boolean);
+  const deep = (r.explain ? `<p class="explain"><b>What it could mean:</b> ${esc(r.explain)}</p>` : '') + ths.map((t, i) => themeBlock(t, i === 0)).join('');
+  return `<div class="item hrow" style="cursor:default">${h.image && /^https:\/\//.test(h.image) ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none">` : ''}<span class="main"><a href="${esc(safeUrl(h.url))}" target="_blank" rel="noopener noreferrer" class="t" style="font-weight:500">${esc(h.title)}</a><span class="d" style="display:block">${h.date ? esc(fd(h.date)) + ', ' : ''}${esc(h.time)}${h.source ? ' · ' + esc(h.source) : ''} · ${esc(h.topic)}${ths.length ? ` · <span class="tlink">${ths.map(t => esc(t.title)).join(', ')}</span>` : ''}</span>${why ? `<span class="why"><b>How the model reads it: ${word} (${sc > 0 ? '+' : ''}${sc}).</b> ${esc(why)}${deep ? '<span class="more"> Click for the bigger picture.</span>' : ''}</span>` : ''}${deep ? `<span class="deep">${deep}</span>` : ''}</span><button class="whybtn" data-fn="why" title="${esc(word)}: tap for why" aria-label="Why: ${esc(word)}">${imp(sc)}</button></div>`;
 }
 const impChip = x => x > 0 ? `<span class="chip buy">+${x}</span>` : x < 0 ? `<span class="chip sell">${x}</span>` : '<span class="chip">0</span>';
 function headSort(){return `<div class="seg small" style="margin:0 16px 8px">${[['new', 'Newest'], ['impact', 'Biggest effect']].map(([k, l]) => `<button class="${UI.hsort === k ? 'on' : ''}" data-fn="setHSort" data-arg="${k}">${l}</button>`).join('')}</div>`}
@@ -388,7 +400,7 @@ async function fillTodayNews(){
   const el = $('#todaynews');if(!el) return;
   const hs = TODAY_HEADS.hs, top = sortHeads(hs).slice(0, 10);
   el.innerHTML = `<h3>Today’s headlines <span class="grow"></span><a class="small" href="#/market" style="font-weight:400">${hs.length > 10 ? `All ${hs.length} ›` : 'Earlier days ›'}</a></h3>` +
-    (top.length ? headSort() + top.map(h => headRow(h, impChip)).join('') : `<div class="empty" style="padding:14px">No headlines saved yet today.</div>`);
+    (top.length ? headSort() + '<div class="tiny muted" style="padding:0 16px 8px"><span class="hov">Hover over a score for the quick read; click for the bigger picture.</span><span class="tap">Tap a score to learn why.</span></div>' + top.map(h => headRow(h, impChip)).join('') : `<div class="empty" style="padding:14px">No headlines saved yet today.</div>`);
 }
 
 /* ---------- each portfolio today ---------- */
@@ -688,7 +700,7 @@ function market(){
    <div class="card tight"><h3>What the news models did</h3>${(N.actions || []).map(a => `<a class="item" href="#/model/${esc(a.model)}"><span class="code">${esc(a.code)}</span><span class="main"><span class="t">${esc(a.action)} ${esc(a.code)}</span><span class="d" style="display:block">${esc(a.why)}</span><span class="chips">${chip.now(a.time)}<span class="chip">${esc((S.models.find(x => x.id === a.model) && mname(S.models.find(x => x.id === a.model))) || a.model)}</span></span></span></a>`).join('') || '<div class="empty" style="padding:12px">No reactions.</div>'}</div>
    <div class="card tight"><h3>Announcements from companies the models own or watch</h3>${(N.announcements || []).map(a => {const l = lab[a.label] || ['', a.label];return `<div class="item" style="cursor:default"><span class="code">${esc(a.code)}</span><span class="main"><a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer" class="t">${esc(a.headline)}</a>${a.reason ? `<span class="d" style="display:block">${esc(a.reason)}</span>` : ''}</span><span class="chip ${l[0]}">${esc(l[1])}</span></div>`}).join('') || '<div class="empty" style="padding:12px">None so far.</div>'}</div>
 `;
-  const hcard = `<div class="card tight" id="hcard"><h3>Market headlines <span class="grow"></span><span class="tiny muted">${T('impact')}</span></h3>${dayPick}${headSort()}<div class="tiny muted" style="padding:0 16px 8px"><span class="hov">Hover over</span><span class="tap">Tap</span> a score to see why the model reads it that way.</div>${(() => {
+  const hcard = `<div class="card tight" id="hcard"><h3>Market headlines <span class="grow"></span><span class="tiny muted">${T('impact')}</span></h3>${dayPick}${headSort()}<div class="tiny muted" style="padding:0 16px 8px"><span class="hov">Hover over a score for the quick read; click it for the bigger picture: what the news could do to the world and to Australian shares.</span><span class="tap">Tap a score to see how the model reads it and the bigger picture: what the news could do to the world and to Australian shares.</span></div>${(() => {
     const hs = sortHeads(newsDayHeads(N)), per = 20, pages = Math.max(1, Math.ceil(hs.length / per)), pg = Math.min(NEWS.page || 0, pages - 1);
     if(!hs.length) return '<div class="empty" style="padding:12px">No headlines.</div>';
     const nav = pages > 1 ? `<div class="row between" style="padding:10px 16px"><button class="btn" data-fn="hpage" data-arg="${pg - 1}" ${pg === 0 ? 'disabled' : ''}>‹ Newer</button><span class="small muted">Page ${pg + 1} of ${pages} · ${hs.length} headlines</span><button class="btn" data-fn="hpage" data-arg="${pg + 1}" ${pg >= pages - 1 ? 'disabled' : ''}>Older ›</button></div>` : '';

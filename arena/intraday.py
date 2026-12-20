@@ -129,12 +129,19 @@ def classify_headline(title: str):
     if not parts:
         parts.append("No market-moving words found, so the keyword reader expects little effect on the ASX.")
     parts.append("Read by simple keyword rules, which can miss context.")
-    return {"impact": score, "sectors": sectors, "reader": "keywords", "why": " ".join(parts)}
+    from . import themes
+    return {"impact": score, "sectors": sectors, "reader": "keywords", "why": " ".join(parts),
+            "themes": themes.match(title)}
 
 
 # --------------------------------------------------------------------------
 # optional: Claude reads the news
 # --------------------------------------------------------------------------
+def themes_match(title):
+    from . import themes
+    return themes.match(title)
+
+
 def claude_read(company_items, headlines):
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key or not (company_items or headlines):
@@ -151,9 +158,12 @@ def claude_read(company_items, headlines):
         "market today from -2 (strongly negative) to +2, list sectors (use Yahoo sector names: Energy, "
         "Basic Materials, Financial Services, Real Estate, Technology, Healthcare, Industrials, Consumer "
         "Cyclical, Consumer Defensive, Utilities, Communication Services) with direction -1 or +1, and give "
-        "a one-sentence reason. Be conservative: most news is neutral.\n"
+        "a one-sentence reason, plus \"explain\": 2 to 4 plain-English sentences for a beginner investor on what "
+        "this event could do in the world (supply, prices, trade, interest rates) and how that flows through to "
+        "Australian shares, naming one or two ASX companies or sectors likely to gain or lose. "
+        "Be conservative: most news is neutral.\n"
         "Reply with JSON only: {\"company\":[{\"i\":0,\"label\":\"bad\",\"reason\":\"...\"}],"
-        "\"market\":[{\"i\":0,\"impact\":-1,\"sectors\":[{\"sector\":\"Energy\",\"direction\":1}],\"reason\":\"...\"}]}\n\n"
+        "\"market\":[{\"i\":0,\"impact\":-1,\"sectors\":[{\"sector\":\"Energy\",\"direction\":1}],\"reason\":\"...\",\"explain\":\"...\"}]}\n\n"
         + json.dumps(payload))
     try:
         r = requests.post("https://api.anthropic.com/v1/messages", timeout=60, headers={
@@ -294,6 +304,8 @@ def archive_news(day, headlines, announcements=None, actions=None, index_change=
     for x in days[config.NEWS_ARCHIVE_DAYS:]:
         (d / f"{x}.json").unlink(missing_ok=True)
     (d / "index.json").write_text(json.dumps({"days": days[:config.NEWS_ARCHIVE_DAYS]}))
+    from . import themes
+    themes.write(config.SITE_DATA_DIR)
 
 
 def fetch_live_prices(tickers):
@@ -623,7 +635,9 @@ class Watch:
                     if 0 <= m.get("i", -1) < len(new_heads):
                         new_heads[m["i"]]["read"] = {"impact": int(np.clip(m.get("impact", 0), -2, 2)),
                                                      "sectors": m.get("sectors", []),
-                                                     "reason": m.get("reason", ""), "reader": "Claude"}
+                                                     "reason": m.get("reason", ""), "explain": str(m.get("explain", ""))[:900],
+                                                     "themes": themes_match(new_heads[m["i"]]["title"]),
+                                                     "reader": "Claude"}
             self.day_headlines = new_heads + [h for h in self.day_headlines if h["title"] not in {n["title"] for n in new_heads}]
             self.headlines = (new_heads + self.headlines)
             cutoff = (datetime.now(SYD) - timedelta(hours=3)).strftime("%H:%M")
