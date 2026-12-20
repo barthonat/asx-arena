@@ -254,7 +254,7 @@ function stylesCard(w){
       ${riskSeg(r, 'setRisk')}
       <div class="tiny muted">${cap(plabel(w))} · each model, then the ${T('index', 'index fund')}, then the difference. Green bars finished above the line.</div>
       ${twin ? `<div class="tiny muted">The “+ news” models match their Middle twins until they make a ${T('newsTrade', 'news trade')}: news reactions can’t be simulated on the past.</div>` : ''}
-    </div>${body}<div style="padding:10px 16px"><a href="#/compare" class="small">Compare all 16 by gain and risk ›</a></div></div>`;
+    </div>${body}</div>`;
 }
 function mineCard(){
   const id = store.get('mine', null);
