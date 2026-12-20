@@ -298,10 +298,19 @@ function mineCard(){
 async function fillMine(){
   const id = store.get('mine', null), el = $('#mineplan');if(!id || !el) return;
   const d = await model(id), T_ = d.tracking || {}, po = T_.pending_orders || [], last = d.txns.at(-1), c = clock();
-  const plan = po.length ? po.map(o => `<div class="row" style="margin:6px 0"><span class="chip ${o.side}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span><b>${esc(o.code)}</b><span class="grow small muted">${esc(o.name)}</span>${chip.planned(c.nextOpen)}</div>`).join('')
+  const plan = po.length ? po.map(o => `<div class="row" style="margin:6px 0"><span class="chip ${o.side}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span><b>${esc(o.code)}</b><span class="grow small muted">${esc(o.name)}${sizeText(o) ? ' · ' + esc(sizeText(o)) : ''}</span>${chip.planned(c.nextOpen)}</div>`).join('')
     : `<p style="margin:0">Nothing planned for ${fd(c.nextOpen)}. Next ${T('review', 'full review')} in ${T_.next_review_in_days ?? '–'} trading day${T_.next_review_in_days === 1 ? '' : 's'}.</p>`;
   el.innerHTML = plan + (last ? `<hr><a class="item" style="padding:0;border:0" href="#/trade/${d.id}/${encodeURIComponent(last.id)}"><span class="code">${esc(last.code)}</span><span class="main"><span class="t">Latest: ${last.side === 'buy' ? 'bought' : 'sold'} ${esc(last.name)}</span><span class="d" style="display:block">${esc(firstSentence(last.summary))}</span></span>${icon.chev}</a>` : '');
 }
+function sizeText(o){
+  if(o.side === 'sell'){
+    if(o.shares == null) return '';
+    return `Sell all ${o.shares} shares${o.amount ? ` · about ${money(o.amount)}` : ''}${o.last_close ? ` at last close ${price(o.last_close)}` : ''}`;
+  }
+  if(o.amount == null) return '';
+  return `Parcel about ${money(o.amount)}${o.est_shares ? ` · ~${o.est_shares} shares at last close ${price(o.last_close)}` : ''}`;
+}
+const sizeLine = o => {const t = sizeText(o);return t ? `<span class="size">${esc(t)}</span>` : ''};
 function firstSentence(s){s = String(s || '');const i = s.search(/[.!?](\s|$)/);return i > 0 ? s.slice(0, i + 1) : s}
 function nextCard(){return `<div class="card tight" id="nextcard"><h3>Next at the open</h3><div class="empty" style="padding:14px">Loading all 16 plans…</div></div>`}
 function movesCard(){return `<div class="card tight" id="movescard"><h3>Latest moves</h3><div class="empty" style="padding:14px">Loading…</div></div>`}
@@ -311,11 +320,11 @@ async function fillAll(){
   const real = ds.filter(d => !isTwin(S.models.find(m => m.id === d.id)));
   const real_ = real;
   real_.filter(d => styOk(d.id)).forEach(d => (d.tracking?.pending_orders || []).forEach(o => plans.push({d, o})));
-  real_.filter(d => styOk(d.id)).forEach(d => (d.tracking?.holdings || []).filter(h => h.pending_sell && !(d.tracking.pending_orders || []).some(o => o.code === h.code)).forEach(h => plans.push({d, o: {side: 'sell', code: h.code, name: h.name, summary: 'Selling at the next open.'}})));
+  real_.filter(d => styOk(d.id)).forEach(d => (d.tracking?.holdings || []).filter(h => h.pending_sell && !(d.tracking.pending_orders || []).some(o => o.code === h.code)).forEach(h => plans.push({d, o: {side: 'sell', code: h.code, name: h.name, shares: h.shares, amount: h.value, last_close: h.last, summary: 'Selling at the next open.'}})));
   const reviews = ds.map(d => ({d, n: d.tracking?.next_review_in_days})).filter(x => x.n != null).sort((a, b) => a.n - b.n);
   const soonest = reviews.length ? reviews.filter(x => x.n === reviews[0].n) : [];
   $('#nextcard').innerHTML = `<h3>Next at the open <span class="grow"></span>${chip.planned(c.nextOpen)}</h3>${styFilter()}` + (noFollow() ? noFollow() : plans.length
-    ? plans.map(({d, o}) => `<a class="item" href="#/model/${d.id}"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span><span class="d" style="display:block">${esc(mname(S.models.find(m => m.id === d.id)))} · ${esc(firstSentence(o.summary))}</span></span><span class="chip ${o.side}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span></a>`).join('')
+    ? plans.map(({d, o}) => `<a class="item" href="#/model/${d.id}"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span>${sizeLine(o)}<span class="d" style="display:block">${esc(mname(S.models.find(m => m.id === d.id)))} · ${esc(firstSentence(o.summary))}</span></span><span class="chip ${o.side}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span></a>`).join('')
     : `<div style="padding:4px 16px 14px" class="small"><p>No trades are planned for the ${fd(c.nextOpen)} open. Models only sell between reviews, and none of their holdings broke a rule.</p>${soonest.length ? `<p class="muted" style="margin:0">Next ${T('review', 'full review')}: ${soonest.slice(0, 4).map(x => esc(mname(S.models.find(m => m.id === x.d.id)))).join(', ')}${soonest.length > 4 ? ` and ${soonest.length - 4} more` : ''}, in ${soonest[0].n} trading day${soonest[0].n === 1 ? '' : 's'}.</p>` : ''}</div>`);
   // latest moves across models, with a "since you last looked" marker
   const seen = store.get('seen', null);
@@ -557,8 +566,8 @@ function nowTab(d, m, c){
   const T_ = d.tracking || {}, po = T_.pending_orders || [], hs = T_.holdings || [], wl = T_.watchlist || [], nm = T_.near_misses || [];
   const sells = hs.filter(h => h.pending_sell && !po.some(o => o.code === h.code));
   const cash = m.metrics.cash_pct;
-  const planned = po.length + sells.length ? [...po.map(o => ({side: o.side, code: o.code, name: o.name, why: o.summary})), ...sells.map(h => ({side: 'sell', code: h.code, name: h.name, why: 'Broke a rule at tonight’s check.'}))]
-    .map(o => `<div class="item" style="cursor:default"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span><span class="d" style="display:block">${esc(o.why)}</span><span class="chips">${chip.planned(c.nextOpen)}</span></span></div>`).join('')
+  const planned = po.length + sells.length ? [...po.map(o => ({...o, why: o.summary})), ...sells.map(h => ({side: 'sell', code: h.code, name: h.name, shares: h.shares, amount: h.value, last_close: h.last, why: 'Broke a rule at tonight’s check.'}))]
+    .map(o => `<div class="item" style="cursor:default"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span>${sizeLine(o)}<span class="d" style="display:block">${esc(o.why)}</span><span class="chips">${chip.planned(c.nextOpen)}</span></span></div>`).join('')
     : `<div style="padding:2px 16px 14px" class="small"><p style="margin:0">Nothing planned for the ${fd(c.nextOpen)} open. All ${hs.length} holdings still pass their sell rules. Next ${T('review', 'full review')} in <b>${T_.next_review_in_days ?? '–'} trading day${T_.next_review_in_days === 1 ? '' : 's'}</b>.</p></div>`;
   return `<div class="card tight" style="margin-top:14px"><h3>Planned for the next open <span class="grow"></span><span class="tiny muted">${T('nextOpen', 'How timing works')}</span></h3>${planned}</div>
    <div class="card tight"><h3>Holding ${hs.length} stocks <span class="grow"></span><span class="tiny muted">${upct(cash)} ${T('cash', 'in cash')}</span></h3>

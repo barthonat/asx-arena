@@ -324,3 +324,4 @@ details.bigpic p{margin:8px 0 0}
 .starbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}
 .starbtn:hover{color:var(--accent)}
 .starbtn.on{color:#f5b301}.starbtn.on svg{fill:#f5b301}
+.size{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}

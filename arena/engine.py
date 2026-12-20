@@ -388,8 +388,22 @@ class Arena:
             if fails:
                 near.append({"code": md.code(F.tickers[j]), "name": md.name(F.tickers[j]),
                              "missing": fails[0]["name"], "value": fails[0]["value"]})
-        pend = [{"side": o["side"], "code": md.code(o["ticker"]), "name": md.name(o["ticker"]), "summary": o["summary"]}
-                for o in s["pending"]]
+        pend = []
+        for o in s["pending"]:
+            j = F.col.get(o["ticker"])
+            close = None if j is None or np.isnan(F.C[i, j]) else float(F.C[i, j])
+            row = {"side": o["side"], "code": md.code(o["ticker"]), "name": md.name(o["ticker"]), "summary": o["summary"],
+                   "last_close": round(close, 4) if close else None}
+            if o["side"] == "buy":
+                row["amount"] = round(o.get("target_value", 0), 2)
+                if close:
+                    row["est_shares"] = int(o.get("target_value", 0) // (close * (1 + config.SLIPPAGE)))
+            else:
+                pos = s["positions"].get(o["ticker"])
+                if pos:
+                    row["shares"] = pos["shares"]
+                    row["amount"] = round(pos["shares"] * close, 2) if close else None
+            pend.append(row)
         s["tracking"] = {"date": day.date().isoformat(), "regime": regime, "next_review_in_days": max(int(nxt), 0),
                          "reviewed_today": reviewed_today, "holdings": holdings, "watchlist": watch,
                          "near_misses": near, "pending_orders": pend, "universe_size": len(sc.idx),

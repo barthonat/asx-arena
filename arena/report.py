@@ -138,6 +138,19 @@ def build_site(states, bench, live_start, md, out_dir=None, notes=None, write_ma
                        "hit_rate": lr["hit_rate"], "resolved": lr["resolved"],
                        "params_version": s.get("params_version", "default"),
                        "equity": [[e[0], e[1]] for e in eq]})
+        for po in (s.get("tracking") or {}).get("pending_orders", []):
+            if po.get("amount") is not None:
+                continue
+            o = next((x for x in s.get("pending", []) if x["ticker"].replace(".AX", "") == po["code"] and x["side"] == po["side"]), None)
+            if po["side"] == "buy" and o:
+                po["amount"] = round(o.get("target_value", 0), 2)
+            elif po["side"] == "sell":
+                pos = s.get("positions", {}).get(po["code"] + ".AX")
+                h = next((x for x in (s.get("tracking") or {}).get("holdings", []) if x.get("code") == po["code"]), None)
+                if pos:
+                    po["shares"] = pos["shares"]
+                    if h and h.get("last"):
+                        po["amount"], po["last_close"] = round(pos["shares"] * h["last"], 2), h["last"]
         detail = {k: s.get(k) for k in ("id", "role", "profile", "cash", "txns", "reviews", "skipped", "tracking", "fees_paid",
                                          "slippage_paid", "interest_earned", "params_version", "rules_log")}
         from . import signals, params as pstore
