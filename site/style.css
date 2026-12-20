@@ -313,3 +313,5 @@ details.bigpic p{margin:8px 0 0}
 .chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px}
 .chain span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12.5px}
 .chain i{font-style:normal;color:var(--accent)}
+.hrow .why{cursor:pointer}
+.hrow .why:hover .more{text-decoration:underline}
