@@ -361,10 +361,10 @@ function follows(){const f = store.get('follows', null);if(Array.isArray(f)) ret
 /* ---------- style filter (shared by Today's trade cards and portfolios) ---------- */
 function styFilter(){
   const opts = [['follow', 'Following']].concat(['quality', 'earnings', 'trend', 'positioning'].map(r => [r, SS[r]]), [['all', 'All']]);
-  return `<div class="chips" style="display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:0 16px 10px">${opts.map(([k, l]) => `<button class="chip${UI.sty === k ? ' live' : ''}" data-fn="setSty" data-arg="${k}">${k === 'follow' ? icon.star.replace('<svg', '<svg width="12" height="12" style="stroke:currentColor;fill:none;stroke-width:2"') : ''}${esc(l)}</button>`).join('')}</div>`;
+  return `<div class="chips styf">${opts.map(([k, l]) => `<button class="chip${UI.sty === k ? ' live' : ''}" data-fn="setSty" data-arg="${k}">${k === 'follow' ? icon.star.replace('<svg', '<svg width="12" height="12" style="stroke:currentColor;fill:none;stroke-width:2"') : ''}${esc(l)}</button>`).join('')}</div>`;
 }
 const styOk = id => {const m = S.models.find(x => x.id === id);if(UI.sty === 'follow') return follows().includes(id);return UI.sty === 'all' || (m && m.role === UI.sty)};
-const noFollow = () => UI.sty === 'follow' && !follows().length ? `<div class="empty" style="padding:14px">You’re not following any model yet. Open one and tap <b>Follow</b>. <a href="#/mine">Choose models ›</a></div>` : '';
+const noFollow = () => UI.sty === 'follow' && !follows().length ? `<div class="empty" style="padding:14px">You’re not following any model yet. Open one and tap “Follow”. <a href="#/mine">Choose models ›</a></div>` : '';
 
 /* ---------- today's headlines ---------- */
 function headRow(h, imp){
