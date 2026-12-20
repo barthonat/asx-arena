@@ -155,9 +155,12 @@ def build_site(states, bench, live_start, md, out_dir=None, notes=None):
     price_index = []
     ic = getattr(md, "index_close", None)
     if ic is not None and len(bench["equity"]):
-        ic = ic.copy(); ic.index = [d.date().isoformat() if hasattr(d, "date") else str(d) for d in ic.index]
-        ic = ic[~ic.index.duplicated()].sort_index().ffill()
-        price_index = [[d, round(float(ic.asof(d)), 2)] for d, _ in bench["equity"] if ic.index[0] <= d]
+        vals = {(d.date().isoformat() if hasattr(d, "date") else str(d)): v for d, v in ic.dropna().items()}
+        last = None
+        for d, _ in bench["equity"]:
+            last = vals.get(d, last)
+            if last is not None:
+                price_index.append([d, round(float(last), 2)])
     else:
         try:
             price_index = json.loads((out_dir / "summary.json").read_text())["benchmark"].get("price_index", [])
