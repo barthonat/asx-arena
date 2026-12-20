@@ -546,7 +546,7 @@ async function tradeView(mid, tid){
 
 /* ================= NEWS & MARKET ================= */
 function hl(hs, imp){
-  const row = h => `<div class="item" style="cursor:default"><span class="main"><a href="${esc(safeUrl(h.url))}" target="_blank" rel="noopener noreferrer" class="t" style="font-weight:500">${esc(h.title)}</a><span class="d" style="display:block">${esc(h.time)} · ${esc(h.topic)}${h.read && h.read.reason ? ' · ' + esc(h.read.reason) : ''}</span></span>${imp(h.read ? h.read.impact : 0)}</div>`;
+  const row = h => `<div class="item" style="cursor:default">${h.image && /^https:\/\//.test(h.image) ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none">` : ''}<span class="main"><a href="${esc(safeUrl(h.url))}" target="_blank" rel="noopener noreferrer" class="t" style="font-weight:500">${esc(h.title)}</a><span class="d" style="display:block">${h.date ? esc(fd(h.date)) + ', ' : ''}${esc(h.time)}${h.source ? ' · ' + esc(h.source) : ''} · ${esc(h.topic)}${h.read && h.read.reason ? ' · ' + esc(h.read.reason) : ''}</span></span>${imp(h.read ? h.read.impact : 0)}</div>`;
   const sig = hs.filter(h => h.read && h.read.impact), quiet = hs.filter(h => !(h.read && h.read.impact));
   if(!hs.length) return '<div class="empty" style="padding:12px">No headlines.</div>';
   return (sig.sort((a, b) => Math.abs(b.read.impact) - Math.abs(a.read.impact)).map(row).join('') || '<div class="small muted" style="padding:4px 16px 10px">None looked likely to move the market.</div>')
