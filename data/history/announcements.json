@@ -1654,6 +1654,17 @@
  ],
  "BOQ.AX": [
   {
+   "id": "2924-03176834-2A1717969",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:34:56.000Z",
+   "headline": "Update - Notification of buy-back - BOQ",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/boq"
+  },
+  {
    "id": "2924-03176203-2A1717672",
    "date": "2026-12-17",
    "time": "2026-12-17T21:34:31.000Z",
@@ -1938,6 +1949,28 @@
   }
  ],
  "BXB.AX": [
+  {
+   "id": "2924-03176835-2A1717970",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:35:01.000Z",
+   "headline": "Notification of cessation of securities - BXB",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bxb"
+  },
+  {
+   "id": "2924-03176758-2A1717937",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:20:21.000Z",
+   "headline": "Update - Notification of buy-back - BXB",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bxb"
+  },
   {
    "id": "2924-03176200-2A1717670",
    "date": "2026-12-17",
@@ -5074,6 +5107,61 @@
  ],
  "JHX.AX": [
   {
+   "id": "2924-03176803-2A1717949",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:31:16.000Z",
+   "headline": "APPENDIX 3Y - R SINDEL",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/jhx"
+  },
+  {
+   "id": "2924-03176802-2A1717948",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:31:06.000Z",
+   "headline": "APPENDIX 3Y - G HENDRICKSON",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/jhx"
+  },
+  {
+   "id": "2924-03176801-2A1717947",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:30:56.000Z",
+   "headline": "APPENDIX 3Y - J SINGH",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/jhx"
+  },
+  {
+   "id": "2924-03176800-2A1717946",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:30:46.000Z",
+   "headline": "APPENDIX 3Y - H HECKES",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/jhx"
+  },
+  {
+   "id": "2924-03176799-2A1717945",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:30:41.000Z",
+   "headline": "APPENDIX 3Y - J PFEIFER",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/jhx"
+  },
+  {
    "id": "2924-03176138-2A1717634",
    "date": "2026-12-17",
    "time": "2026-12-17T21:19:41.000Z",
@@ -7183,6 +7271,17 @@
  ],
  "PME.AX": [
   {
+   "id": "2924-03176808-3A709412",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:31:56.000Z",
+   "headline": "PME signs A$288M, 7-year contract with Advocate Health",
+   "price_sensitive": true,
+   "types": [
+    "PROGRESS REPORT"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pme"
+  },
+  {
    "id": "2924-03175667-3A709204",
    "date": "2026-12-16",
    "time": "2026-12-16T21:46:42.000Z",
@@ -8322,6 +8421,17 @@
   }
  ],
  "RWC.AX": [
+  {
+   "id": "2924-03176818-3A709423",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:33:06.000Z",
+   "headline": "Scheme implemented",
+   "price_sensitive": false,
+   "types": [
+    "Takeover Announcements/Scheme Announcements"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rwc"
+  },
   {
    "id": "2924-03174583-3A708998",
    "date": "2026-12-14",
