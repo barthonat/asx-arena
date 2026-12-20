@@ -325,3 +325,9 @@ details.bigpic p{margin:8px 0 0}
 .starbtn:hover{color:var(--accent)}
 .starbtn.on{color:#f5b301}.starbtn.on svg{fill:#f5b301}
 .size{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}
+
+.mchip{display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:3px 8px;border-radius:999px;background:var(--chip);font-size:12px;font-weight:600;color:var(--ink)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:8px 0;border-top:1px solid var(--line)}
+.kv:first-of-type{border-top:0}
+.kv>.tiny{grid-column:1 / -1}
+.kv b{font-variant-numeric:tabular-nums;text-align:right}

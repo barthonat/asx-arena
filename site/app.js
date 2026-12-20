@@ -225,11 +225,11 @@ function bellBtn(){const b = $('#bell');if(b) b.innerHTML = icon.bell}
 /* ---------- router ---------- */
 function route(keep){
   const h = location.hash.replace(/^#\/?/, ''), [k, a, b] = h.split('/');
-  const tab = {'': 'today', compare: 'compare', training: 'compare', mine: 'mine', model: 'mine', trade: 'mine', market: 'market'}[k] || '';
+  const tab = {'': 'today', compare: 'compare', training: 'compare', mine: 'mine', model: 'mine', trade: 'mine', plan: 'today', market: 'market'}[k] || '';
   document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('on', x.dataset.k === tab));
   charts.forEach(c => c.destroy());charts = [];
   closeSheet();bellBtn();
-  const v = {'': today, compare, training, mine, market, about, model: () => modelView(a, b), trade: () => tradeView(a, b)}[k] || today;
+  const v = {'': today, compare, training, mine, market, about, model: () => modelView(a, b), trade: () => tradeView(a, b), plan: () => planView(a, b, h.split('/')[3])}[k] || today;
   Promise.resolve().then(v).catch(err => {$('#app').innerHTML = `<div class="card empty"><b>Something went wrong showing this page.</b>${esc(err.message)}</div>`});
   if(keep !== true) window.scrollTo(0, 0);
 }
@@ -324,7 +324,7 @@ async function fillAll(){
   const reviews = ds.map(d => ({d, n: d.tracking?.next_review_in_days})).filter(x => x.n != null).sort((a, b) => a.n - b.n);
   const soonest = reviews.length ? reviews.filter(x => x.n === reviews[0].n) : [];
   $('#nextcard').innerHTML = `<h3>Next at the open <span class="grow"></span>${chip.planned(c.nextOpen)}</h3>${styFilter()}` + (noFollow() ? noFollow() : plans.length
-    ? plans.map(({d, o}) => `<a class="item" href="#/model/${d.id}"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span>${sizeLine(o)}<span class="d" style="display:block">${esc(mname(S.models.find(m => m.id === d.id)))} · ${esc(firstSentence(o.summary))}</span></span><span class="chip ${o.side}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span></a>`).join('')
+    ? plans.map(({d, o}) => {const mm = S.models.find(m => m.id === d.id);return `<a class="item" href="#/plan/${d.id}/${encodeURIComponent(o.code)}/${o.side}"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span><span class="mchip">${sic(mm.role, 'width:13px;height:13px')}${esc(mname(mm))}</span>${sizeLine(o)}<span class="d" style="display:block">${esc(firstSentence(o.summary))}</span></span><span class="chip ${o.side}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span></a>`}).join('')
     : `<div style="padding:4px 16px 14px" class="small"><p>No trades are planned for the ${fd(c.nextOpen)} open. Models only sell between reviews, and none of their holdings broke a rule.</p>${soonest.length ? `<p class="muted" style="margin:0">Next ${T('review', 'full review')}: ${soonest.slice(0, 4).map(x => esc(mname(S.models.find(m => m.id === x.d.id)))).join(', ')}${soonest.length > 4 ? ` and ${soonest.length - 4} more` : ''}, in ${soonest[0].n} trading day${soonest[0].n === 1 ? '' : 's'}.</p>` : ''}</div>`);
   // latest moves across models, with a "since you last looked" marker
   const seen = store.get('seen', null);
@@ -567,7 +567,7 @@ function nowTab(d, m, c){
   const sells = hs.filter(h => h.pending_sell && !po.some(o => o.code === h.code));
   const cash = m.metrics.cash_pct;
   const planned = po.length + sells.length ? [...po.map(o => ({...o, why: o.summary})), ...sells.map(h => ({side: 'sell', code: h.code, name: h.name, shares: h.shares, amount: h.value, last_close: h.last, why: 'Broke a rule at tonight’s check.'}))]
-    .map(o => `<div class="item" style="cursor:default"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span>${sizeLine(o)}<span class="d" style="display:block">${esc(o.why)}</span><span class="chips">${chip.planned(c.nextOpen)}</span></span></div>`).join('')
+    .map(o => `<a class="item" href="#/plan/${esc(m.id)}/${encodeURIComponent(o.code)}/${o.side}"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span>${sizeLine(o)}<span class="d" style="display:block">${esc(o.why)}</span><span class="chips">${chip.planned(c.nextOpen)}</span></span>${icon.chev}</a>`).join('')
     : `<div style="padding:2px 16px 14px" class="small"><p style="margin:0">Nothing planned for the ${fd(c.nextOpen)} open. All ${hs.length} holdings still pass their sell rules. Next ${T('review', 'full review')} in <b>${T_.next_review_in_days ?? '–'} trading day${T_.next_review_in_days === 1 ? '' : 's'}</b>.</p></div>`;
   return `<div class="card tight" style="margin-top:14px"><h3>Planned for the next open <span class="grow"></span><span class="tiny muted">${T('nextOpen', 'How timing works')}</span></h3>${planned}</div>
    <div class="card tight"><h3>Holding ${hs.length} stocks <span class="grow"></span><span class="tiny muted">${upct(cash)} ${T('cash', 'in cash')}</span></h3>
@@ -669,6 +669,54 @@ async function training(){
 }
 
 /* ================= TRADE DETAIL ================= */
+
+/* ================= A PLANNED TRADE ================= */
+async function planView(mid, code, side){
+  const m = S.models.find(x => x.id === mid);if(!m){location.replace('#/');return}
+  const d = await model(mid), T_ = d.tracking || {}, c = clock();
+  code = decodeURIComponent(code || '');
+  let o = (T_.pending_orders || []).find(x => x.code === code && (!side || x.side === side));
+  const h = (T_.holdings || []).find(x => x.code === code);
+  if(!o && h && h.pending_sell) o = {side: 'sell', code, name: h.name, shares: h.shares, amount: h.value, last_close: h.last, summary: 'Broke a sell rule at the last check.', checks: h.checks, links: h.links, avg_price: h.avg_price, thesis: h.thesis};
+  if(!o){$('#app').innerHTML = `<a class="back" href="#/">‹ Today</a><div class="card empty"><b>That plan has already happened</b>It may have filled at the open. See the model’s trades.<br><a href="#/model/${esc(mid)}/trades">Open ${esc(mname(m))} ›</a></div>${foot()}`;return}
+  const buy = o.side === 'buy', prof = d.profile_info || {}, rule = k => ((d.rules || []).find(r => r.key === k) || {}).value;
+  const stopPct = Math.min(0.5, (prof.trailing_stop || 0.15) * (rule('stop_mult') || 1));
+  const px = o.last_close, sh = buy ? o.est_shares : o.shares;
+  const gross = sh && px ? sh * px : o.amount;
+  const slip = gross ? gross * (S.slippage || 0.002) : null, fee = S.brokerage || 2;
+  const total = gross != null ? (buy ? gross + slip + fee : gross - slip - fee) : null;
+  const eq = (m.equity || []).at(-1), pv = eq ? eq[1] : S.start_cash, share = gross && pv ? gross / pv : null;
+  const others = [];
+  for(const mm of S.models){if(mm.id === mid) continue;try{const dd = await model(mm.id);if((dd.tracking?.pending_orders || []).some(x => x.code === code && x.side === o.side)) others.push(mm)}catch(e){}}
+  const row = (k, v, note) => `<div class="kv"><span>${k}</span><b>${v}</b>${note ? `<span class="tiny muted">${note}</span>` : ''}</div>`;
+  const pnl = !buy && o.avg_price && px ? px / o.avg_price - 1 : null;
+  $('#app').innerHTML = `<a class="back" href="#/">‹ Today</a>
+   <div class="pagehead"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip ${o.side}">${buy ? 'Buy' : 'Sell'}</span>${chip.planned(c.nextOpen)}${FRESH() ? '<span class="chip live">Fresh start</span>' : ''}</div>
+     <h2 style="margin-top:8px">${buy ? 'Buy' : 'Sell'} ${esc(o.name)} <span class="muted">(${esc(o.code)})</span></h2>
+     <p class="small" style="margin:0">Planned by <a href="#/model/${m.id}">${sic(m.role, 'width:14px;height:14px;vertical-align:-2px')} ${esc(mname(m))}</a> on ${esc(fd(o.decided_on || T_.date))}’s close, to fill at the ${esc(fd(c.nextOpen))} 10:00 open.</p></div>
+   <div class="cols model"><div class="side">
+   <div class="card"><h3>The order</h3>
+     ${buy ? row('Parcel size', o.amount != null ? 'about ' + money(o.amount) : '–', `${share != null ? upct(share, 1) + ' of the portfolio' : ''}`) : row('Parcel size', sh != null ? `all ${sh} shares` : '–', 'sells the whole holding')}
+     ${row(buy ? 'Shares (estimate)' : 'Shares', sh != null ? (buy ? '~' : '') + sh : '–', buy ? 'parcel ÷ last close; the real number depends on the opening price' : '')}
+     ${row('Last close', px ? price(px) : '–', o.decided_on ? fd(o.decided_on) : '')}
+     ${row('Fills at', 'the 10:00 open', 'opening price, about 0.2% worse for slippage')}
+     ${row('Brokerage', money(fee), 'per trade, like Superhero')}
+     ${total != null ? row(buy ? 'Estimated total cost' : 'Estimated cash back', money(total), 'including brokerage and slippage') : ''}
+     ${!buy && o.avg_price ? row('Bought at', price(o.avg_price), pnl != null ? `about ${pct(pnl)} at the last close` : '') : ''}
+   </div>
+   ${buy ? `<div class="card"><h3>Its plan after buying</h3>
+     <p class="small" style="margin:0">${row('Safety sell', px ? `below ~${price(px * (1 - stopPct))}` : `${upct(stopPct)} below its high`, `sells if it falls ${upct(stopPct)} from its highest close after buying`)}
+     ${row('Next full review', T_.next_review_in_days != null ? `in ${T_.next_review_in_days} trading day${T_.next_review_in_days === 1 ? '' : 's'}` : '–', 'it sells if the stock stops passing its checks')}
+     ${row('Prediction', 'beats the index fund over 3 months', 'every buy is scored on this')}</p></div>` : ''}
+   <div class="card"><h3>If you copy it</h3><p class="small" style="margin:0">Before 10:00 on ${esc(fd(c.nextOpen))}, ${buy ? `a market buy of about ${sh ? sh + ' ' : ''}${esc(o.code)} shares` : `a market sell of your ${esc(o.code)} shares`} fills at the opening price, as the model’s does. A limit order a little ${buy ? 'above' : 'below'} the last close protects you if the price jumps at the open. The ASX needs at least $500 for a first parcel in a stock. This shows what the model does; it isn’t advice for your situation.</p></div>
+   ${others.length ? `<div class="card"><h3>Other models ${buy ? 'buying' : 'selling'} it too</h3><p class="small" style="margin:0">${others.map(x => `<a href="#/plan/${x.id}/${encodeURIComponent(code)}/${o.side}">${esc(mname(x))}</a>`).join(', ')}</p></div>` : ''}
+   </div><div>
+   <div class="card"><h3>Why</h3><p style="margin:0">${esc(o.summary)}</p>${o.thesis && !buy ? `<p class="small muted" style="margin:8px 0 0">Original reason for buying: ${esc(o.thesis)}</p>` : ''}${o.regime ? `<p class="small muted" style="margin:8px 0 0">${T('mood', 'Market mood')}: ${esc(o.regime)}</p>` : ''}</div>
+   ${o.checks && o.checks.length ? `<div class="card"><h3>Checks at the last close</h3>${checksList(o.checks)}</div>` : ''}
+   ${o.links && o.links.length ? `<div class="card"><h3>Sources</h3>${linksList(o.links)}</div>` : ''}
+   </div></div>${foot()}`;
+}
+
 async function tradeView(mid, tid){
   const m = S.models.find(x => x.id === mid);if(!m){location.replace('#/');return}
   const d = await model(mid), t = d.txns.find(x => x.id === decodeURIComponent(tid || ''));if(!t){location.replace('#/model/' + mid + '/trades');return}

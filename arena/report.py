@@ -156,6 +156,15 @@ def build_site(states, bench, live_start, md, out_dir=None, notes=None, write_ma
                        "params_version": s.get("params_version", "default"),
                        "equity": [[e[0], e[1]] for e in eq]})
         for po in (s.get("tracking") or {}).get("pending_orders", []):
+            o = next((x for x in s.get("pending", []) if x["ticker"].replace(".AX", "") == po["code"] and x["side"] == po["side"]), None)
+            if o:   # full reasoning for the trade-plan page
+                for k in ("checks", "links", "regime", "reason_type", "decided_on", "score"):
+                    if o.get(k) is not None:
+                        po[k] = o[k]
+            pos = s.get("positions", {}).get(po["code"] + ".AX")
+            if po["side"] == "sell" and pos:
+                po["avg_price"], po["entry_date"] = pos.get("avg_price"), pos.get("entry_date")
+                po["thesis"] = pos.get("thesis")
             if po.get("amount") is not None:
                 continue
             o = next((x for x in s.get("pending", []) if x["ticker"].replace(".AX", "") == po["code"] and x["side"] == po["side"]), None)
