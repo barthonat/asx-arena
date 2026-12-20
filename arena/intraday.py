@@ -74,16 +74,62 @@ def classify_company(headline: str):
     return "neutral", ""
 
 
+WORD_WHY = {
+    "slump": "prices falling sharply", "plunge": "prices falling sharply", "tumble": "prices falling sharply",
+    "sell-off": "investors selling in a hurry", "selloff": "investors selling in a hurry", "crash": "a sudden collapse in prices",
+    "rout": "a heavy fall in prices", "escalat": "a conflict or problem getting worse", "strike": "military strikes or industrial action",
+    "attack": "an attack, which raises uncertainty", "missile": "military activity, which raises uncertainty", "invasion": "a war risk",
+    "war ": "a war risk", "sanction": "sanctions that can disrupt trade", "recession": "a shrinking economy, which hurts company profits",
+    "tariff": "tariffs, which make trade dearer and can slow growth", "rate hike": "higher interest rates, which make borrowing dearer",
+    "hikes rates": "higher interest rates", "raises rates": "higher interest rates", "raises interest": "higher interest rates",
+    "lifts rates": "higher interest rates", "rate rise": "higher interest rates", "inflation surge": "rising prices, which can bring rate rises",
+    "hotter than expected": "a figure worse than forecast, often inflation", "default": "a borrower failing to repay",
+    "panic": "fear among investors", "fears": "worry among investors",
+    "rally": "prices rising broadly", "surge": "a sharp rise", "soar": "a sharp rise", "record high": "prices at a record",
+    "rate cut": "lower interest rates, which make borrowing cheaper", "cuts rates": "lower interest rates",
+    "stimulus": "government or central-bank support for the economy", "ceasefire": "fighting easing, which lowers uncertainty",
+    "truce": "fighting easing", "deal reached": "an agreement that removes uncertainty", "eases": "pressure easing",
+    "cooler than expected": "a figure better than forecast, often inflation", "rebound": "prices recovering",
+}
+SECTOR_WHY = {
+    ("Energy", 1): "Oil news can move oil and gas companies (e.g. Woodside, Santos): up if supply looks tighter, down if more oil is coming.",
+    ("Basic Materials", 1): "Miners can gain when China supports its economy, because it buys most of Australia's iron ore.",
+    ("Real Estate", -1): "Property companies are hurt by higher rates: dearer loans and lower property values.",
+    ("Real Estate", 1): "Property companies benefit from lower rates.",
+    ("Industrials", -1): "Companies that make or move goods can lose out from tariffs.",
+}
+
+
 def classify_headline(title: str):
+    """Keyword reading of a market headline: a score from -2 to +2, sectors it may
+    move, and a plain-English explanation of why."""
     t = title.lower()
-    neg = sum(w in t for w in NEG_MARKET)
-    pos = sum(w in t for w in POS_MARKET)
-    score = int(np.clip(pos - neg, -2, 2))
+    negs = [w for w in NEG_MARKET if w in t]
+    poss = [w for w in POS_MARKET if w in t]
+    score = int(np.clip(len(poss) - len(negs), -2, 2))
     sectors = []
     for k, (sec, d) in SECTOR_HINTS.items():
-        if k in t and d:
+        if k in t and d and not any(x["sector"] == sec for x in sectors):
             sectors.append({"sector": sec, "direction": d})
-    return {"impact": score, "sectors": sectors, "reader": "keywords"}
+    parts = []
+    if negs:
+        parts.append("Negative words: " + "; ".join(f"“{w.strip()}” ({WORD_WHY.get(w, 'bad news')})" for w in negs) + ".")
+    if poss:
+        parts.append("Positive words: " + "; ".join(f"“{w.strip()}” ({WORD_WHY.get(w, 'good news')})" for w in poss) + ".")
+    if score < 0:
+        parts.append("Uncertainty usually makes investors sell shares and buy safer assets, so the market may dip.")
+    elif score > 0:
+        parts.append("Good news tends to lift confidence, so investors may buy shares.")
+    elif negs and poss:
+        parts.append("Good and bad signals cancel out.")
+    for x in sectors:
+        why = SECTOR_WHY.get((x["sector"], x["direction"]))
+        if why:
+            parts.append(why)
+    if not parts:
+        parts.append("No market-moving words found, so the keyword reader expects little effect on the ASX.")
+    parts.append("Read by simple keyword rules, which can miss context.")
+    return {"impact": score, "sectors": sectors, "reader": "keywords", "why": " ".join(parts)}
 
 
 # --------------------------------------------------------------------------
@@ -236,7 +282,7 @@ def archive_news(day, headlines, announcements=None, actions=None, index_change=
     for h in headlines:
         heads[h["title"]] = {**heads.get(h["title"], {}), **h}
     for h in heads.values():
-        if not h.get("read"):
+        if not h.get("read") or h["read"].get("reader") == "keywords":
             h["read"] = classify_headline(h["title"])
     rec = {"date": day,
            "headlines": sorted(heads.values(), key=lambda h: h.get("published", h.get("time", "")), reverse=True)[:150],

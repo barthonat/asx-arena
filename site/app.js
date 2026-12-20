@@ -369,7 +369,9 @@ const noFollow = () => UI.sty === 'follow' && !follows().length ? `<div class="e
 
 /* ---------- today's headlines ---------- */
 function headRow(h, imp){
-  return `<div class="item" style="cursor:default">${h.image && /^https:\/\//.test(h.image) ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none">` : ''}<span class="main"><a href="${esc(safeUrl(h.url))}" target="_blank" rel="noopener noreferrer" class="t" style="font-weight:500">${esc(h.title)}</a><span class="d" style="display:block">${h.date ? esc(fd(h.date)) + ', ' : ''}${esc(h.time)}${h.source ? ' · ' + esc(h.source) : ''} · ${esc(h.topic)}${h.read && h.read.reason ? ' · ' + esc(h.read.reason) : ''}</span></span>${imp(h.read ? h.read.impact : 0)}</div>`;
+  const r = h.read || {}, why = r.why || r.reason || '';
+  const sc = r.impact || 0, word = sc > 0 ? 'Likely positive' : sc < 0 ? 'Likely negative' : 'Little effect';
+  return `<div class="item hrow" style="cursor:default">${h.image && /^https:\/\//.test(h.image) ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none">` : ''}<span class="main"><a href="${esc(safeUrl(h.url))}" target="_blank" rel="noopener noreferrer" class="t" style="font-weight:500">${esc(h.title)}</a><span class="d" style="display:block">${h.date ? esc(fd(h.date)) + ', ' : ''}${esc(h.time)}${h.source ? ' · ' + esc(h.source) : ''} · ${esc(h.topic)}</span>${why ? `<span class="why"><b>${word} (${sc > 0 ? '+' : ''}${sc}).</b> ${esc(why)}</span>` : ''}</span><button class="whybtn" data-fn="why" title="${esc(why ? word + ': ' + why : word)}" aria-label="Why: ${esc(word)}">${imp(sc)}</button></div>`;
 }
 const impChip = x => x > 0 ? `<span class="chip buy">+${x}</span>` : x < 0 ? `<span class="chip sell">${x}</span>` : '<span class="chip">0</span>';
 function headSort(){return `<div class="seg small" style="margin:0 16px 8px">${[['new', 'Newest'], ['impact', 'Biggest effect']].map(([k, l]) => `<button class="${UI.hsort === k ? 'on' : ''}" data-fn="setHSort" data-arg="${k}">${l}</button>`).join('')}</div>`}
@@ -470,8 +472,8 @@ function mine(){
 function chooser(){
   const w = win(), yr = w ? perf(w).ms : [];
   $('#app').innerHTML = `<div class="pagehead"><h2>Choose a model to follow</h2><p class="small muted">Its evening plan and latest moves will appear on Today. Choose by how much drop you could stomach, not just by gains. This is a bookmark, not advice. You can change it any time.</p>${w ? `<p class="tiny muted">Figures ${esc(plabel(w))}. ${tag(w)}</p>` : ''}</div>
-   ${Object.keys(SS).map(r => `<div class="card tight"><h3>${sic(r)}${esc(SS[r])}</h3><div class="tiny muted" style="padding:0 16px 6px">${esc(S1[r])}</div>
-     ${['conservative', 'balanced', 'aggressive', 'reactive'].map(p => {const x = yr.find(z => z.m.role === r && z.m.profile === p);return `<a class="item" href="#/model/${x.m.id}"><span class="main"><span class="t">${RISK[p]}</span><span class="d" style="display:block">${w ? `${pct(x.ret)} vs index ${pct(x.ret - x.vs)} · worst drop ${upct(x.dd)}` : ''}${isTwin(x.m) ? ' · same as Middle so far' : ''}</span></span>${icon.chev}</a>`}).join('')}</div>`).join('')}${foot()}`;
+   <div class="grid4">${Object.keys(SS).map(r => `<div class="card tight"><h3>${sic(r)}${esc(SS[r])}</h3><div class="tiny muted" style="padding:0 16px 6px">${esc(S1[r])}</div>
+     ${['conservative', 'balanced', 'aggressive', 'reactive'].map(p => {const x = yr.find(z => z.m.role === r && z.m.profile === p);return `<a class="item" href="#/model/${x.m.id}"><span class="main"><span class="t">${RISK[p]}</span><span class="d" style="display:block">${w ? `${pct(x.ret)} vs index ${pct(x.ret - x.vs)} · worst drop ${upct(x.dd)}` : ''}${isTwin(x.m) ? ' · same as Middle so far' : ''}</span></span>${icon.chev}</a>`}).join('')}</div>`).join('')}</div>${foot()}`;
 }
 function rulesText(p){
   return [`Picks from ${p.universe_top >= 200 ? 'the whole ASX 200' : `the ${p.universe_top} most-traded ASX stocks`}.`,
@@ -493,6 +495,7 @@ async function modelView(id, tab = 'now'){
    <div class="pagehead"><div class="kicker" style="color:var(--r-${m.role})">${esc(SS[m.role])}</div><div class="row between"><h2>${esc(mname(m))}</h2>
      <button class="btn ${mine_ ? 'primary' : ''}" data-fn="pin" data-arg="${m.id}" aria-pressed="${mine_}">${icon.star}${mine_ ? 'Following' : 'Follow'}</button></div>
      <p class="small muted">${esc(S1[m.role])}. Copies ${esc(d.role_info.copies.toLowerCase())}. ${esc(RISK[m.profile])} risk: ${esc(d.profile_info.description)}</p></div>
+   <div class="cols model"><div class="side">
    <div class="card">${picker()}</div>
    ${w ? `<div class="card"><div class="row between" style="margin-bottom:8px"><span class="tiny muted">${esc(cap(plabel(w)))}</span>${tag(w)}</div>
      ${x && x.ret != null ? trio(x.ret, I.ret) : ''}
@@ -503,8 +506,9 @@ async function modelView(id, tab = 'now'){
      <p class="small" style="margin:4px 0 0">Over every ${esc(winName(w))} window since ${REC.dates[0].slice(0, 4)} (${luck.n} start dates), this model finished above the index fund ${tens(luck)} times in 10.</p>
      <div class="luckbar" aria-hidden="true"><i style="width:${luck.wins / luck.n * 100}%"></i></div>
      <p class="small muted" style="margin:8px 0 0">Its best window was ${pts(luck.best)} ahead, its worst ${pts(luck.worst)}, and the middle one ${pts(luck.median)}. ${T('startDate', 'Why the start date matters')}</p></div>` : ''}` : noWin()}
-   <div class="seg" style="margin-top:14px">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-href="#/model/${id}/${k}">${l}</button>`).join('')}</div>
-   <div id="tab">${{now: nowTab, trades: tradesTab, record: recordTab, rules: rulesTab}[tab](d, m, c)}</div>${foot()}`;
+   </div><div>
+   <div class="seg" style="margin-top:12px">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-href="#/model/${id}/${k}">${l}</button>`).join('')}</div>
+   <div id="tab">${{now: nowTab, trades: tradesTab, record: recordTab, rules: rulesTab}[tab](d, m, c)}</div></div></div>${foot()}`;
   if(w && x && x.ret != null) valueChart($('#mc'), w, [{label: mname(m), arr: REC.models[id], color: color(m.role)}, {label: 'Index fund', arr: REC.index, color: cssv('--bench'), dash: true}]);
 }
 function checksList(cs){return `<ul class="checks">${(cs || []).map(c => `<li><span class="mark ${c.pass === true ? 'ok' : c.pass === false ? 'no' : 'na'}">${c.pass === true ? '✓' : c.pass === false ? '✗' : '•'}</span><span><b>${esc(c.name)}</b>: ${esc(c.value)}<span class="why">${esc(c.why)}</span></span></li>`).join('')}</ul>`}
@@ -652,7 +656,7 @@ function hl(hs, imp){
   return (sig.sort((a, b) => Math.abs(b.read.impact) - Math.abs(a.read.impact)).map(row).join('') || '<div class="small muted" style="padding:4px 16px 10px">None looked likely to move the market.</div>')
     + (quiet.length ? `<details class="x"><summary><span class="main grow small muted">${quiet.length} headline${quiet.length > 1 ? 's' : ''} with no likely effect</span>${icon.chev}</summary>${quiet.map(row).join('')}</details>` : '');
 }
-const NEWS = {days: null, cache: {}, day: null};
+const NEWS = {days: null, cache: {}, day: null, page: 0};
 function loadNews(day){
   const go = d => {if(!d || NEWS.cache[d]) return Promise.resolve();
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return Promise.resolve();
@@ -668,7 +672,7 @@ function newsDayHeads(N){
 function market(){
   const N = M.news_watch, c = clock(), r = M.rba_cash_rate;
   if(NEWS.days === null || (NEWS.day && !NEWS.cache[NEWS.day])) loadNews();
-  const dayPick = (NEWS.days || []).length ? `<div class="chips" style="padding:0 16px 10px;display:flex;gap:6px;overflow-x:auto;white-space:nowrap">${NEWS.days.slice(0, 60).map(d => `<button class="chip${d === NEWS.day ? ' live' : ''}" data-fn="newsDay" data-arg="${esc(d)}">${d === c.date ? 'Today' : esc(fd(d))}</button>`).join('')}</div>` : '';
+  const dayPick = (NEWS.days || []).length ? `<div class="chips styf">${NEWS.days.slice(0, 60).map(d => `<button class="chip${d === NEWS.day ? ' live' : ''}" data-fn="newsDay" data-arg="${esc(d)}">${d === c.date ? 'Today' : esc(fd(d))}</button>`).join('')}</div>` : '';
   const imp = x => x > 0 ? `<span class="chip buy">+${x}</span>` : x < 0 ? `<span class="chip sell">${x}</span>` : '<span class="chip">0</span>';
   const lab = {halt: ['warn', 'Trading halt'], bad: ['sell', 'Bad news'], good: ['buy', 'Good news'], neutral: ['', 'Neutral']};
   const nw = !N ? `<div class="card empty"><b>No news checks recorded yet</b>The news watch runs during ASX trading hours.</div>` : `
@@ -678,7 +682,11 @@ function market(){
    <div class="card tight"><h3>What the news models did</h3>${(N.actions || []).map(a => `<a class="item" href="#/model/${esc(a.model)}"><span class="code">${esc(a.code)}</span><span class="main"><span class="t">${esc(a.action)} ${esc(a.code)}</span><span class="d" style="display:block">${esc(a.why)}</span><span class="chips">${chip.now(a.time)}<span class="chip">${esc((S.models.find(x => x.id === a.model) && mname(S.models.find(x => x.id === a.model))) || a.model)}</span></span></span></a>`).join('') || '<div class="empty" style="padding:12px">No reactions.</div>'}</div>
    <div class="card tight"><h3>Announcements from companies the models own or watch</h3>${(N.announcements || []).map(a => {const l = lab[a.label] || ['', a.label];return `<div class="item" style="cursor:default"><span class="code">${esc(a.code)}</span><span class="main"><a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer" class="t">${esc(a.headline)}</a>${a.reason ? `<span class="d" style="display:block">${esc(a.reason)}</span>` : ''}</span><span class="chip ${l[0]}">${esc(l[1])}</span></div>`}).join('') || '<div class="empty" style="padding:12px">None so far.</div>'}</div>
 `;
-  const hcard = `<div class="card tight"><h3>Market headlines <span class="grow"></span><span class="tiny muted">${T('impact')}</span></h3>${dayPick}${headSort()}${(() => {const hs = sortHeads(newsDayHeads(N));return hs.length ? hs.map(h => headRow(h, imp)).join('') : '<div class="empty" style="padding:12px">No headlines.</div>'})()}</div>`;
+  const hcard = `<div class="card tight" id="hcard"><h3>Market headlines <span class="grow"></span><span class="tiny muted">${T('impact')}</span></h3>${dayPick}${headSort()}<div class="tiny muted" style="padding:0 16px 8px">Tap a score to see why the model reads it that way.</div>${(() => {
+    const hs = sortHeads(newsDayHeads(N)), per = 20, pages = Math.max(1, Math.ceil(hs.length / per)), pg = Math.min(NEWS.page || 0, pages - 1);
+    if(!hs.length) return '<div class="empty" style="padding:12px">No headlines.</div>';
+    const nav = pages > 1 ? `<div class="row between" style="padding:10px 16px"><button class="btn" data-fn="hpage" data-arg="${pg - 1}" ${pg === 0 ? 'disabled' : ''}>‹ Newer</button><span class="small muted">Page ${pg + 1} of ${pages} · ${hs.length} headlines</span><button class="btn" data-fn="hpage" data-arg="${pg + 1}" ${pg >= pages - 1 ? 'disabled' : ''}>Older ›</button></div>` : '';
+    return hs.slice(pg * per, pg * per + per).map(h => headRow(h, imp)).join('') + nav})()}</div>`;
   $('#app').innerHTML = `<div class="pagehead"><h2>News and market</h2></div>${tilesCard()}
    <div class="cols news"><div>${hcard}</div><div>${nw}
    ${(M.links || []).length ? `<div class="card"><h3>Official sources</h3>${linksList(M.links.map(l => ({kind: 'Source', ...l})))}</div>` : ''}</div></div>${foot()}`;
@@ -727,12 +735,14 @@ const FN = {
   setCRisk: a => {UI.crisk = a;route(true)},
   setTx: a => {UI.txf = a;UI.txn = 60;route(true)},
   more: () => {UI.txn += 60;route(true)},
-  newsDay: a => {NEWS.day = a;loadNews(a)},
+  newsDay: a => {NEWS.day = a;NEWS.page = 0;loadNews(a)},
   setSty: a => {UI.sty = a;store.set('sty2', a);route(true)},
   pin: a => {const f = follows(), on = f.includes(a), nf = on ? f.filter(x => x !== a) : f.concat([a]);store.set('follows', nf);
     if(!on) store.set('mine', a);else if(store.get('mine', null) === a) store.set('mine', nf.at(-1) || null);route(true)},
-  setHSort: a => {UI.hsort = a;store.set('hsort', a);if($('#todaynews')) fillTodayNews();else route(true)},
+  setHSort: a => {UI.hsort = a;store.set('hsort', a);NEWS.page = 0;if($('#todaynews')) fillTodayNews();else route(true)},
   refreshMkts: () => refreshMarkets(true),
+  why: (a, e) => {const r = e.target.closest('.hrow');if(r) r.classList.toggle('open')},
+  hpage: a => {NEWS.page = Math.max(0, +a || 0);route(true);const h = $('#hcard');if(h) h.scrollIntoView({block: 'start'})},
   close: (a, e) => {if(e.target.dataset.fn === 'close') closeSheet()},
   ics,
   theme: () => {const l = document.documentElement.getAttribute('data-theme') === 'light';if(l) document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme', 'light');store.set('theme', l ? 'dark' : 'light');themeBtn();route(true)},
