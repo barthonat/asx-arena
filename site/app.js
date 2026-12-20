@@ -12,7 +12,7 @@ let S = null, M = {}, charts = [], ALL = null;
 const cache = {};
 const store = {get(k, d){try{const v = localStorage.getItem('arena.' + k);return v == null ? d : JSON.parse(v)}catch(e){return d}},
   set(k, v){try{localStorage.setItem('arena.' + k, JSON.stringify(v))}catch(e){}}};
-const UI = {risk: store.get('risk', 'balanced'), period: store.get('period', 'Y'), custom: store.get('custom', {}), sort: 'ret', txf: 'all', txn: 60, crisk: 'balanced'};
+const UI = {risk: store.get('risk', 'balanced'), period: store.get('period', 'Y'), custom: store.get('custom', {}), sort: 'ret', txf: 'all', txn: 60, crisk: 'balanced', sty: store.get('sty', 'all')};
 
 /* ---------- formatting ---------- */
 const pct = (x, d = 1) => x == null || isNaN(x) ? '–' : (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(d) + '%';
@@ -278,20 +278,21 @@ async function fillAll(){
   const ds = await all(), c = clock();if(!$('#nextcard')) return;
   const plans = [];
   const real = ds.filter(d => !isTwin(S.models.find(m => m.id === d.id)));
-  real.forEach(d => (d.tracking?.pending_orders || []).forEach(o => plans.push({d, o})));
-  real.forEach(d => (d.tracking?.holdings || []).filter(h => h.pending_sell && !(d.tracking.pending_orders || []).some(o => o.code === h.code)).forEach(h => plans.push({d, o: {side: 'sell', code: h.code, name: h.name, summary: 'Selling at the next open.'}})));
+  const real_ = real;
+  real_.filter(d => styOk(d.id)).forEach(d => (d.tracking?.pending_orders || []).forEach(o => plans.push({d, o})));
+  real_.filter(d => styOk(d.id)).forEach(d => (d.tracking?.holdings || []).filter(h => h.pending_sell && !(d.tracking.pending_orders || []).some(o => o.code === h.code)).forEach(h => plans.push({d, o: {side: 'sell', code: h.code, name: h.name, summary: 'Selling at the next open.'}})));
   const reviews = ds.map(d => ({d, n: d.tracking?.next_review_in_days})).filter(x => x.n != null).sort((a, b) => a.n - b.n);
   const soonest = reviews.length ? reviews.filter(x => x.n === reviews[0].n) : [];
-  $('#nextcard').innerHTML = `<h3>Next at the open <span class="grow"></span>${chip.planned(c.nextOpen)}</h3>` + (plans.length
+  $('#nextcard').innerHTML = `<h3>Next at the open <span class="grow"></span>${chip.planned(c.nextOpen)}</h3>${styFilter()}` + (plans.length
     ? plans.map(({d, o}) => `<a class="item" href="#/model/${d.id}"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span><span class="d" style="display:block">${esc(mname(S.models.find(m => m.id === d.id)))} · ${esc(firstSentence(o.summary))}</span></span><span class="chip ${o.side}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span></a>`).join('')
     : `<div style="padding:4px 16px 14px" class="small"><p>No trades are planned for the ${fd(c.nextOpen)} open. Models only sell between reviews, and none of their holdings broke a rule.</p>${soonest.length ? `<p class="muted" style="margin:0">Next ${T('review', 'full review')}: ${soonest.slice(0, 4).map(x => esc(mname(S.models.find(m => m.id === x.d.id)))).join(', ')}${soonest.length > 4 ? ` and ${soonest.length - 4} more` : ''}, in ${soonest[0].n} trading day${soonest[0].n === 1 ? '' : 's'}.</p>` : ''}</div>`);
   // latest moves across models, with a "since you last looked" marker
   const seen = store.get('seen', null);
-  const tx = [];real.forEach(d => d.txns.slice(-12).forEach(t => tx.push({d, t})));
+  const tx = [];real.filter(d => styOk(d.id)).forEach(d => d.txns.slice(-12).forEach(t => tx.push({d, t})));
   tx.sort((a, b) => b.t.date.localeCompare(a.t.date) || b.t.id.localeCompare(a.t.id));
   const fresh_ = seen ? tx.filter(x => x.t.date > seen).length : 0;
   const top = tx.slice(0, 6);
-  $('#movescard').innerHTML = `<h3>Latest moves${seen && fresh_ ? ` <span class="chip live">${fresh_} new since ${esc(fd(seen))}</span>` : ''}</h3>` + top.map(({d, t}) => txItem(d, t, true)).join('');
+  $('#movescard').innerHTML = `<h3>Latest moves${seen && fresh_ ? ` <span class="chip live">${fresh_} new since ${esc(fd(seen))}</span>` : ''}</h3>${styFilter()}` + (top.map(({d, t}) => txItem(d, t, true)).join('') || '<div class="empty" style="padding:14px">No trades for this style yet.</div>');
   store.set('seen', S.last_date);
 }
 function txItem(d, t, withModel){
@@ -309,17 +310,92 @@ function newsMini(){
     <p class="small" style="margin:8px 0 0">${acts.length ? `${acts.length} news reaction${acts.length > 1 ? 's' : ''} ${today_ ? 'today' : 'on ' + fd(N.date)}: ${acts.slice(-2).map(a => `${esc(a.action)} <b>${esc(a.code)}</b>`).join(', ')}.` : `No news reactions ${today_ ? 'today' : 'on ' + fd(N.date)}.`} ${N.shock ? '<span class="chip sell">Market shock rule triggered</span>' : ''}
     <span class="muted">${(N.headlines || []).length} headlines and ${(N.announcements || []).length} announcements checked, last at ${esc(N.checked_at)}.</span></p></div>`;
 }
+
+/* ---------- market tiles (Today and News) ---------- */
+function spark(v, up){
+  if(!v || v.length < 2) return '';
+  const lo = Math.min(...v), hi = Math.max(...v), rg = hi - lo || 1, W = 120, H = 30;
+  const pts_ = v.map((x, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(H - 2 - (x - lo) / rg * (H - 4)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts_}" fill="none" stroke="${up ? 'var(--good)' : 'var(--bad)'}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function mktValue(x){
+  const n = Number(x.last), nm = x.name || '';
+  if(/yield/i.test(nm)) return n.toFixed(2) + '%';
+  if(/AUD/i.test(nm)) return n.toFixed(4);
+  return n.toLocaleString('en-AU', {maximumFractionDigits: n < 100 ? 2 : 1});
+}
+function mktShort(nm){return String(nm || '').replace(' (overnight)', '').replace(' (US$/oz)', '').replace(' (US$/bbl)', '').replace(' (US$/lb)', '').replace(' (US$/t)', '')}
+function tilesCard(){
+  const c = clock(), ms = (M.markets || []).slice(), r = M.rba_cash_rate;
+  if(!ms.length) return '';
+  const title = c.state === 'pre' ? 'Overnight and last close' : c.state === 'open' ? 'Markets now' : 'Where markets closed';
+  const first = c.state === 'pre' ? ['^GSPC', 'AUDUSD=X'] : ['^AXJO'];
+  ms.sort((a, b) => (first.includes(b.ticker) ? 1 : 0) - (first.includes(a.ticker) ? 1 : 0));
+  const tile = x => {
+    const live = x.status === 'delayed', t = live && x.as_of ? String(x.as_of).slice(11, 16) : '';
+    const day = live ? 'Today' : fd(x.date).split(' ')[0];
+    const fresh_ = live ? `<span class="fresh live"><span class="dot"></span>Delayed · ${esc(t)}</span>` : `<span class="fresh">Close · ${esc(fd(x.date))}</span>`;
+    return `<div class="tile"><div class="tname">${esc(mktShort(x.name))}</div><div class="tval">${esc(mktValue(x))}</div>
+      <div class="tchg ${cls(x.chg_1d)}">${esc(day)} ${pct(x.chg_1d)}</div>${spark(x.spark, (x.spark || []).at(-1) >= (x.spark || [])[0])}
+      <div class="tfoot">${fresh_}<span class="tiny muted">3 mo</span></div></div>`;
+  };
+  const rba = r ? `<div class="tile"><div class="tname">RBA cash rate</div><div class="tval">${esc(r.value)}%</div><div class="tchg">${esc(r.direction || '')}</div>
+      <div class="tiny muted" style="margin-top:6px">Was ${esc(r.previous)}% before ${esc(fd(r.date))}</div></div>` : '';
+  return `<div class="card"><div class="row between"><h3 style="margin:0">${title}</h3><a class="small" href="#/market">News ›</a></div>
+    <div class="tiles">${ms.map(tile).join('')}${rba}</div>
+    ${c.state === 'pre' ? '<div class="tiny muted" style="margin-top:8px">Overnight moves in US shares, oil and metals are what the ASX reacts to at 10am.</div>' : ''}</div>`;
+}
+
+/* ---------- style filter (shared by Today's trade cards and portfolios) ---------- */
+function styFilter(){
+  const opts = [['all', 'All']].concat(['quality', 'earnings', 'trend', 'positioning'].map(r => [r, SS[r]]));
+  return `<div class="chips" style="display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:0 16px 10px">${opts.map(([k, l]) => `<button class="chip${UI.sty === k ? ' live' : ''}" data-fn="setSty" data-arg="${k}">${esc(l)}</button>`).join('')}</div>`;
+}
+const styOk = id => {const m = S.models.find(x => x.id === id);return UI.sty === 'all' || (m && m.role === UI.sty)};
+
+/* ---------- today's headlines ---------- */
+function headRow(h, imp){
+  return `<div class="item" style="cursor:default">${h.image && /^https:\/\//.test(h.image) ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none">` : ''}<span class="main"><a href="${esc(safeUrl(h.url))}" target="_blank" rel="noopener noreferrer" class="t" style="font-weight:500">${esc(h.title)}</a><span class="d" style="display:block">${h.date ? esc(fd(h.date)) + ', ' : ''}${esc(h.time)}${h.source ? ' · ' + esc(h.source) : ''} · ${esc(h.topic)}${h.read && h.read.reason ? ' · ' + esc(h.read.reason) : ''}</span></span>${imp(h.read ? h.read.impact : 0)}</div>`;
+}
+const impChip = x => x > 0 ? `<span class="chip buy">+${x}</span>` : x < 0 ? `<span class="chip sell">${x}</span>` : '<span class="chip">0</span>';
+function todayNewsCard(){return `<div class="card tight" id="todaynews"><h3>Today’s headlines <span class="grow"></span><a class="small" href="#/market" style="font-weight:400">Earlier days ›</a></h3><div class="empty" style="padding:14px">Loading…</div></div>`}
+async function fillTodayNews(){
+  const c = clock();let hs = [];
+  try{hs = (await getJSON('data/news/' + c.date + '.json')).headlines || []}catch(e){hs = []}
+  const el = $('#todaynews');if(!el) return;
+  const sorted = hs.slice().sort((a, b) => Math.abs((b.read || {}).impact || 0) - Math.abs((a.read || {}).impact || 0) || String(b.published || b.time).localeCompare(String(a.published || a.time)));
+  const top = sorted.slice(0, 8);
+  el.innerHTML = `<h3>Today’s headlines <span class="grow"></span><a class="small" href="#/market" style="font-weight:400">${hs.length > 8 ? `All ${hs.length} ›` : 'Earlier days ›'}</a></h3>` +
+    (top.length ? `<div class="tiny muted" style="padding:0 16px 6px">Biggest ${T('impact', 'likely effect')} first.</div>` + top.map(h => headRow(h, impChip)).join('') : `<div class="empty" style="padding:14px">No headlines saved yet today.</div>`);
+}
+
+/* ---------- each portfolio today ---------- */
+function portfoliosCard(){
+  const c = clock(), N = M.news_watch, intraday = N && N.date === c.date && N.model_today && Object.keys(N.model_today).length;
+  const rows = S.models.filter(m => styOk(m.id)).map(m => {
+    let v, chg, prev;
+    if(intraday && N.model_today[m.id]){v = N.model_today[m.id].equity;chg = N.model_today[m.id].chg;prev = v / (1 + chg)}
+    else{const e = m.equity || [];v = e.length ? e.at(-1)[1] : null;prev = e.length > 1 ? e.at(-2)[1] : null;chg = v != null && prev ? v / prev - 1 : null}
+    return {m, v, chg, d: v != null && prev != null ? v - prev : null};
+  });
+  const last = (S.benchmark.equity || []).at(-1), lastDay = last ? last[0] : S.last_date;
+  const when = intraday ? `Today, about 20 minutes delayed (${esc(N.checked_at)})` : `Last trading day: ${esc(fd(lastDay))}`;
+  const be = S.benchmark.equity || [], bchg = be.length > 1 ? be.at(-1)[1] / be.at(-2)[1] - 1 : null;
+  const groups = ['quality', 'earnings', 'trend', 'positioning'].filter(r => UI.sty === 'all' || UI.sty === r);
+  const body = groups.map(r => `<div class="grp">${sic(r)}<b>${esc(SS[r])}</b></div>` + rows.filter(x => x.m.role === r).map(x =>
+    `<a class="item" href="#/model/${x.m.id}"><span class="main"><span class="t">${esc(RISK[x.m.profile])}</span></span><span class="r"><b>${money(x.v)}</b><br><span class="tiny ${cls(x.d)}">${x.d == null ? '–' : (x.d >= 0 ? '+' : '−') + money(Math.abs(x.d)).replace('$', '$')} (${pct(x.chg)})</span></span></a>`).join('')).join('');
+  return `<div class="card tight"><h3>How each portfolio is doing</h3><div class="tiny muted" style="padding:0 16px 8px">${when}. Each started with ${money(S.start_cash)}.${bchg != null && !intraday ? ` Index fund that day: <b class="${cls(bchg)}">${pct(bchg)}</b>.` : ''}</div>${styFilter()}${body}</div>`;
+}
+
 function today(){
-  const w = win();
-  $('#app').innerHTML = `${statusCard()}
+  $('#app').innerHTML = `${statusCard()}${tilesCard()}
    <div class="cols"><div>
-     <div class="card"><div class="row between" style="margin-bottom:10px"><h3 style="margin:0">How did they do?</h3>${w ? tag(w) : ''}</div>${picker()}<div style="margin-top:12px">${w ? headline(w) : '<p class="small muted">No record for that period.</p>'}</div></div>
-     ${w ? stylesCard(w) : ''}
+     ${todayNewsCard()}${nextCard()}${movesCard()}
    </div><div>
-     ${mineCard()}${nextCard()}${movesCard()}${newsMini()}
+     ${portfoliosCard()}${mineCard()}${newsMini()}
      <div class="card"><div class="row"><div class="grow"><b class="small">Get a nudge each evening</b><div class="tiny muted">Adds a weekday 8pm reminder to your calendar, when new plans are usually ready.</div></div><button class="btn" data-fn="ics">${icon.bell}Add</button></div></div>
    </div></div>${foot()}`;
-  fillMine().catch(() => {});fillAll().catch(() => {});
+  fillMine().catch(() => {});fillAll().catch(() => {});fillTodayNews().catch(() => {});
 }
 
 /* ================= COMPARE ================= */
@@ -328,11 +404,12 @@ function compare(){
   const head = `<div class="pagehead"><h2>Compare gain and risk</h2><p class="small muted">The best model isn’t just the one that made the most. Look at how far each fell on the way, and how often it beat the index fund, not just once.</p></div>
    <div class="card">${picker()}<div class="row between" style="margin-top:10px"><span class="small">${w ? cap(plabel(w)) : ''}</span>${w ? tag(w) : ''}</div></div>`;
   if(!w){$('#app').innerHTML = head + noWin() + foot();return}
+  const story = `<div class="card"><h3 style="margin:0 0 10px">How did they do?</h3>${headline(w)}</div>${stylesCard(w)}`;
   const {I, ms} = perf(w);
   const rows = ms.filter(x => !isTwin(x.m) && x.ret != null), twins = ms.filter(x => isTwin(x.m)).length;
   const key = {ret: x => -x.ret, dd: x => -x.dd, ratio: x => -(x.ret / Math.max(x.vol || 1, 0.01)), luck: x => {const r = rolling(x.m.id, w);return r ? -r.wins / r.n : 9}}[UI.sort];
   rows.sort((a, b) => key(a) - key(b));
-  $('#app').innerHTML = `${head}
+  $('#app').innerHTML = `${head}${story}
    ${w.live < w.days ? `<div class="banner"><div><b>Simulated: the best case, not a forecast</b>Each model’s current rules run on past prices. Those rules were chosen knowing how the past turned out, companies that collapsed are missing, and Quality &amp; Value uses today’s figures. ${T('simulated', 'More')}</div></div>` : ''}
    <div class="card"><h3>Gain vs worst drop</h3><div class="tiny muted" style="margin-bottom:8px">Up is more gain. Right is a gentler ride. Top right is the sweet spot. Tap a dot.</div><div class="chartbox"><canvas id="sc"></canvas></div>
      <div class="legend" style="margin-top:10px">${Object.keys(SS).map(r => `<span><i style="background:var(--r-${r})"></i>${esc(SS[r])}</span>`).join('')}<span><i style="background:var(--bench);border-radius:2px"></i>Index fund</span></div>
@@ -579,10 +656,7 @@ function market(){
    <div class="card tight"><h3>What the news models did</h3>${(N.actions || []).map(a => `<a class="item" href="#/model/${esc(a.model)}"><span class="code">${esc(a.code)}</span><span class="main"><span class="t">${esc(a.action)} ${esc(a.code)}</span><span class="d" style="display:block">${esc(a.why)}</span><span class="chips">${chip.now(a.time)}<span class="chip">${esc((S.models.find(x => x.id === a.model) && mname(S.models.find(x => x.id === a.model))) || a.model)}</span></span></span></a>`).join('') || '<div class="empty" style="padding:12px">No reactions.</div>'}</div>
    <div class="card tight"><h3>Announcements from companies the models own or watch</h3>${(N.announcements || []).map(a => {const l = lab[a.label] || ['', a.label];return `<div class="item" style="cursor:default"><span class="code">${esc(a.code)}</span><span class="main"><a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer" class="t">${esc(a.headline)}</a>${a.reason ? `<span class="d" style="display:block">${esc(a.reason)}</span>` : ''}</span><span class="chip ${l[0]}">${esc(l[1])}</span></div>`}).join('') || '<div class="empty" style="padding:12px">None so far.</div>'}</div>
    <div class="card tight"><h3>Market headlines <span class="grow"></span><span class="tiny muted">${T('impact')}</span></h3>${dayPick}${hl(newsDayHeads(N), imp)}</div>`;
-  $('#app').innerHTML = `<div class="pagehead"><h2>News and market</h2></div>${nw}
-   <h2>Market backdrop</h2><p class="tiny muted" style="margin-top:-6px">${T('closing', 'Closing prices')} · ${esc(fd((M.markets || [])[0]?.date || S.last_date))}</p>
-   ${r ? `<div class="card"><div class="row between"><span>RBA cash rate</span><b style="font-size:20px">${r.value}%</b></div><div class="tiny muted">${esc(r.direction)}; was ${r.previous}% before ${esc(fd(r.date))}</div></div>` : ''}
-   <div class="card tight">${(M.markets || []).map(x => `<div class="mkt"><span><b>${esc(x.name)}</b><br><span class="tiny muted">${x.above_200d == null ? '' : x.above_200d ? 'Above its long-term average' : 'Below its long-term average'}</span></span><span class="small">${Number(x.last).toLocaleString('en-AU', {maximumFractionDigits: 2})}</span><span class="${cls(x.chg_1d)}" style="font-weight:600;min-width:62px;text-align:right">${pct(x.chg_1d)}<br><span class="tiny muted" style="font-weight:400">yr ${pct(x.chg_1y, 0)}</span></span></div>`).join('')}</div>
+  $('#app').innerHTML = `<div class="pagehead"><h2>News and market</h2></div>${tilesCard()}${nw}
    ${(M.links || []).length ? `<div class="card"><h3>Official sources</h3>${linksList(M.links.map(l => ({kind: 'Source', ...l})))}</div>` : ''}${foot()}`;
 }
 
@@ -630,6 +704,7 @@ const FN = {
   setTx: a => {UI.txf = a;UI.txn = 60;route(true)},
   more: () => {UI.txn += 60;route(true)},
   newsDay: a => {NEWS.day = a;loadNews(a)},
+  setSty: a => {UI.sty = a;store.set('sty', a);route(true)},
   pin: a => {store.set('mine', store.get('mine', null) === a ? null : a);route(true)},
   close: (a, e) => {if(e.target.dataset.fn === 'close') closeSheet()},
   ics,
