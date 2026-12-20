@@ -288,7 +288,8 @@ function stylesCard(w){
 }
 function mineCard(){
   const id = store.get('mine', null);
-  if(!id) return `<div class="card"><h3>${icon.star.replace('<svg', '<svg width="16" height="16" style="stroke:var(--accent);fill:none;stroke-width:2"')} Pick a model to follow</h3><p class="small muted">Pick one model to keep an eye on. Its evening plan and latest move will show here. It’s a bookmark, not a recommendation.</p><a class="btn" href="#/mine">Choose a model</a></div>`;
+  if(follows().length) return '';   // followed models already lead every card on Today
+  if(!id) return `<div class="card"><h3>${icon.star.replace('<svg', '<svg width="16" height="16" style="stroke:var(--accent);fill:none;stroke-width:2"')} Follow some models</h3><p class="small muted">Star the models you want to keep an eye on. Their plans, moves and results will lead every card on this page. It’s a bookmark, not a recommendation.</p><a class="btn" href="#/mine">Choose models</a></div>`;
   const m = S.models.find(x => x.id === id);if(!m) return '';
   return `<div class="card" id="minecard"><div class="row between"><h3 style="margin:0">My pick</h3><a href="#/model/${m.id}" class="small">Open ›</a></div>
     <div class="row" style="margin-top:8px">${sic(m.role)}<b>${esc(mname(m))}</b><span class="grow"></span>${(() => {const w = win();if(!w) return '';const x = perf(w).ms.find(z => z.m.id === m.id);return `<b class="num ${cls(x.vs)}" title="vs index fund, ${esc(plabel(w))}">${pts(x.vs)}</b>`})()}</div>
@@ -505,16 +506,14 @@ function scatter(rows, B){
 }
 
 /* ================= MY MODEL ================= */
-function mine(){
-  const id = store.get('mine', null);
-  if(id && S.models.some(m => m.id === id)){location.replace('#/model/' + id);return}
-  chooser();
-}
+function mine(){chooser()}
 function chooser(){
   const w = win(), yr = w ? perf(w).ms : [];
-  $('#app').innerHTML = `<div class="pagehead"><h2>Choose a model to follow</h2><p class="small muted">Its evening plan and latest moves will appear on Today. Choose by how much drop you could stomach, not just by gains. This is a bookmark, not advice. You can change it any time.</p>${w ? `<p class="tiny muted">Figures ${esc(plabel(w))}. ${tag(w)}</p>` : ''}</div>
+  const fl = follows().map(id => S.models.find(m => m.id === id)).filter(Boolean);
+  $('#app').innerHTML = `<div class="pagehead"><h2>My picks</h2><p class="small muted">Tap the star to follow a model; follow as many as you like. Their plans, moves and daily results show first on Today. Choose by how much drop you could stomach, not just by gains. This is a bookmark, not advice.</p>
+   <p class="small" style="margin:6px 0 0">${fl.length ? `Following ${fl.length}: ${fl.map(m => `<a href="#/model/${m.id}">${esc(mname(m))}</a>`).join(', ')}` : 'You’re not following any models yet.'}</p>${w ? `<p class="tiny muted">Figures ${esc(plabel(w))}. ${tag(w)}</p>` : ''}</div>
    <div class="grid4">${Object.keys(SS).map(r => `<div class="card tight"><h3>${sic(r)}${esc(SS[r])}</h3><div class="tiny muted" style="padding:0 16px 6px">${esc(S1[r])}</div>
-     ${['conservative', 'balanced', 'aggressive', 'reactive'].map(p => {const x = yr.find(z => z.m.role === r && z.m.profile === p) || {m: S.models.find(z => z.role === r && z.profile === p)};if(!x.m) return '';return `<a class="item" href="#/model/${x.m.id}"><span class="main"><span class="t">${RISK[p]}</span><span class="d" style="display:block">${w && x.ret != null ? `${pct(x.ret)} vs index ${pct(x.ret - x.vs)} · worst drop ${upct(x.dd)}` : (FRESH() ? 'Starts with $10,000 at the next open' : '')}${isTwin(x.m) ? ' · same as Middle so far' : ''}</span></span>${icon.chev}</a>`}).join('')}</div>`).join('')}</div>${foot()}`;
+     ${['conservative', 'balanced', 'aggressive', 'reactive'].map(p => {const x = yr.find(z => z.m.role === r && z.m.profile === p) || {m: S.models.find(z => z.role === r && z.profile === p)};if(!x.m) return '';const on = follows().includes(x.m.id);return `<a class="item" href="#/model/${x.m.id}"><button class="starbtn${on ? ' on' : ''}" data-fn="pin" data-arg="${x.m.id}" aria-pressed="${on}" title="${on ? 'Stop following' : 'Follow'}" aria-label="${on ? 'Stop following' : 'Follow'} ${esc(mname(x.m))}">${icon.star}</button><span class="main"><span class="t">${RISK[p]}</span><span class="d" style="display:block">${w && x.ret != null ? `${pct(x.ret)} vs index ${pct(x.ret - x.vs)} · worst drop ${upct(x.dd)}` : (FRESH() ? 'Starts with $10,000 at the next open' : '')}${isTwin(x.m) ? ' · same as Middle so far' : ''}</span></span>${icon.chev}</a>`}).join('')}</div>`).join('')}</div>${foot()}`;
 }
 function rulesText(p){
   return [`Picks from ${p.universe_top >= 200 ? 'the whole ASX 200' : `the ${p.universe_top} most-traded ASX stocks`}.`,
@@ -532,7 +531,7 @@ async function modelView(id, tab = 'now'){
   const x = w ? perf(w).ms.find(z => z.m.id === id) : null, I = w ? stats(REC.index, w) : null, luck = w ? rolling(id, w) : null;
   const take = x && x.ret != null ? `${cap(plabel(w))}, $10,000 here became <b>${money(x.end)}</b> (${pct(x.ret)}). The ${T('index', 'index fund')} made ${pct(I.ret)}, so it finished <b class="${cls(x.vs)}">${Math.abs(x.vs * 100).toFixed(1)} points ${x.vs >= 0 ? 'above' : 'below'} the line</b>. At its worst it was down ${upct(x.dd)} from a high.` : 'No record for that period.';
   const tabs = [['now', 'Now & next'], ['trades', 'Trades'], ['record', 'Track record'], ['rules', 'Rules']];
-  $('#app').innerHTML = `<a class="back" href="#/compare">‹ All models</a>
+  $('#app').innerHTML = `<a class="back" href="#/mine">‹ All models</a>
    <div class="pagehead"><div class="kicker" style="color:var(--r-${m.role})">${esc(SS[m.role])}</div><div class="row between"><h2>${esc(mname(m))}</h2>
      <button class="btn ${mine_ ? 'primary' : ''}" data-fn="pin" data-arg="${m.id}" aria-pressed="${mine_}">${icon.star}${mine_ ? 'Following' : 'Follow'}</button></div>
      <p class="small muted">${esc(S1[m.role])}. Copies ${esc(d.role_info.copies.toLowerCase())}. ${esc(RISK[m.profile])} risk: ${esc(d.profile_info.description)}</p></div>
@@ -800,7 +799,7 @@ function themeBtn(){const b = $('#theme');if(!b) return;const l = document.docum
 themeBtn();
 document.addEventListener('click', e => {
   const t = e.target.closest('.term');if(t){e.preventDefault();e.stopPropagation();openSheet(t.dataset.term);return}
-  const b = e.target.closest('[data-fn]');if(b){FN[b.dataset.fn]?.(b.dataset.arg, e);return}
+  const b = e.target.closest('[data-fn]');if(b){if(b.closest('a')) e.preventDefault();FN[b.dataset.fn]?.(b.dataset.arg, e);return}
   const r = e.target.closest('[data-href]');if(r && !e.target.closest('a')) location.hash = r.dataset.href;
 });
 document.addEventListener('keydown', e => {if(e.key === 'Escape') closeSheet()});
