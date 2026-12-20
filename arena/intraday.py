@@ -189,6 +189,42 @@ def fetch_headlines(hours=3, feed_hours=24):
     return out
 
 
+def backfill_news(days=30):
+    """Fill the news archive for past days with Google News searches limited to each date.
+    Publisher photos aren't available this far back, so these have no images."""
+    import feedparser
+    today = datetime.now(SYD).date()
+    filled = 0
+    for k in range(1, days + 1):
+        d = today - timedelta(days=k)
+        if (config.SITE_DATA_DIR / "news" / f"{d}.json").exists() and k > 1:
+            continue
+        items, seen = [], set()
+        for topic, q in config.HEADLINE_TOPICS.items():
+            qq = f"{q} after:{d - timedelta(days=1)} before:{d + timedelta(days=1)}"
+            url = f"https://news.google.com/rss/search?q={quote(qq)}&hl=en-AU&gl=AU&ceid=AU:en"
+            try:
+                feed = feedparser.parse(url)
+            except Exception:
+                continue
+            for e in feed.entries[:15]:
+                try:
+                    pub = datetime(*e.published_parsed[:6])
+                except Exception:
+                    continue
+                it = _item(e, topic, (e.get("source") or {}).get("title", ""), pub)
+                if it["date"] != d.isoformat() or it["title"] in seen:
+                    continue
+                seen.add(it["title"])
+                items.append(it)
+            time.sleep(1)
+        if items:
+            archive_news(d.isoformat(), items)
+            filled += 1
+        log.info("Backfilled %s: %d headlines", d, len(items))
+    return filled
+
+
 def archive_news(day, headlines, announcements=None, actions=None, index_change=None):
     """Save the day's news to site/data/news/<date>.json (merging with what is
     already there) and keep an index of available days."""
@@ -199,6 +235,9 @@ def archive_news(day, headlines, announcements=None, actions=None, index_change=
     heads = {h["title"]: h for h in old.get("headlines", [])}
     for h in headlines:
         heads[h["title"]] = {**heads.get(h["title"], {}), **h}
+    for h in heads.values():
+        if not h.get("read"):
+            h["read"] = classify_headline(h["title"])
     rec = {"date": day,
            "headlines": sorted(heads.values(), key=lambda h: h.get("published", h.get("time", "")), reverse=True)[:150],
            "announcements": announcements if announcements is not None else old.get("announcements", []),
@@ -593,8 +632,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true", help="run even if the ASX is closed")
     ap.add_argument("--once", action="store_true", help="one pass instead of looping through the session")
+    ap.add_argument("--backfill", type=int, default=0, help="fill the news archive for this many past days, then stop")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if args.backfill:
+        backfill_news(args.backfill)
+        publish(f"News archive backfill ({args.backfill} days)")
+        return 0
     now = datetime.now(SYD)
     if not args.force and not market_open(now):
         log.info("ASX is closed (%s Sydney); nothing to do", now.strftime("%a %H:%M"))

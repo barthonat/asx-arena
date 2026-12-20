@@ -16,6 +16,10 @@ on:
         description: "Run even if the ASX is closed"
         type: boolean
         default: false
+      backfill:
+        description: "Instead of watching, fill the news archive for this many past days (0 = off)"
+        type: string
+        default: "0"
 
 permissions:
   contents: write   # save results
@@ -40,7 +44,9 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
+          BACKFILL: ${{ inputs.backfill }}
         run: |
           git config user.name "arena-bot"
           git config user.email "arena-bot@users.noreply.github.com"
-          python -m arena.intraday ${{ inputs.once && '--once' || '' }} ${{ inputs.force && '--force' || '' }}
+          if [ "${BACKFILL:-0}" != "0" ]; then python -m arena.intraday --backfill "$BACKFILL"; else
+          python -m arena.intraday ${{ inputs.once && '--once' || '' }} ${{ inputs.force && '--force' || '' }}; fi

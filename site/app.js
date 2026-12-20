@@ -569,7 +569,7 @@ function newsDayHeads(N){
 function market(){
   const N = M.news_watch, c = clock(), r = M.rba_cash_rate;
   if(NEWS.days === null || (NEWS.day && !NEWS.cache[NEWS.day])) loadNews();
-  const dayPick = (NEWS.days || []).length ? `<div class="chips" style="padding:0 16px 10px;display:flex;gap:6px;flex-wrap:wrap">${NEWS.days.slice(0, 10).map(d => `<button class="chip${d === NEWS.day ? ' live' : ''}" data-fn="newsDay" data-arg="${esc(d)}">${d === c.date ? 'Today' : esc(fd(d))}</button>`).join('')}</div>` : '';
+  const dayPick = (NEWS.days || []).length ? `<div class="chips" style="padding:0 16px 10px;display:flex;gap:6px;overflow-x:auto;white-space:nowrap">${NEWS.days.slice(0, 60).map(d => `<button class="chip${d === NEWS.day ? ' live' : ''}" data-fn="newsDay" data-arg="${esc(d)}">${d === c.date ? 'Today' : esc(fd(d))}</button>`).join('')}</div>` : '';
   const imp = x => x > 0 ? `<span class="chip buy">+${x}</span>` : x < 0 ? `<span class="chip sell">${x}</span>` : '<span class="chip">0</span>';
   const lab = {halt: ['warn', 'Trading halt'], bad: ['sell', 'Bad news'], good: ['buy', 'Good news'], neutral: ['', 'Neutral']};
   const nw = !N ? `<div class="card empty"><b>No news checks recorded yet</b>The news watch runs during ASX trading hours.</div>` : `
