@@ -10,6 +10,9 @@ STORE = config.DATA_DIR / "params" / "current.json"
 CHANGELOG = config.DATA_DIR / "params" / "changelog.json"
 
 LABELS = {
+    "yield_max": "Skip if the dividend yield is above this (too good to be true)",
+    "pe_min": "Skip if the P/E is below this (too good to be true)",
+    "fall_max": "Skip if the price fell more than this in a year (falling knife)",
     "stop_mult": "Trailing stop distance (x the risk profile's default)",
     "review_mult": "Time between reviews (x the profile's default; 2 = half as often)",
     "confirm_exits": "Sell only after failing two reviews in a row",

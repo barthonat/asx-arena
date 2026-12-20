@@ -27,7 +27,8 @@ from .marketdata import MarketData
 COMMON_DEFAULTS = {"stop_mult": 1.0, "review_mult": 1, "confirm_exits": True, "min_hold": 10}
 DEFAULTS = {
     "trend": {"mom_top": 0.70, "near_high": 0.15, "exit_ma": 200},
-    "quality": {"roe_min": 0.12, "de_max": 1.5, "conv_min": 0.8, "pe_rel_max": 1.10, "pe_exit": 1.5},
+    "quality": {"roe_min": 0.12, "de_max": 1.5, "conv_min": 0.8, "pe_rel_max": 1.10, "pe_exit": 1.5,
+                "yield_max": 0.15, "pe_min": 3.0, "fall_max": 0.5},
     "earnings": {"jump": 0.04, "vol_mult": 2.5, "window": 60},
     "positioning": {"short_max": 5.0, "short_rise": 0.5, "crowded": 8.0, "jump_exit": 1.5},
 }
@@ -44,6 +45,8 @@ WHY = {
     "ma50_200": "When the 50-day average is above the 200-day, the medium-term trend agrees with the long-term one.",
     "momentum": "Stocks that rose most over the past year (skipping the last month) have tended to keep outperforming: the momentum factor.",
     "near_high": "Leaders usually trade near their highs; stocks far below them are often in trouble.",
+    "trap": "A dividend or earnings number that looks far too good usually means the share price has crashed and the figures are out of date. Professionals call this a value trap.",
+    "knife": "A share price that has more than halved in a year usually means investors expect profits to shrink, so last year's cheap-looking figures can't be trusted. 'Don't catch a falling knife.'",
     "roe": "Return on equity shows how much profit a company makes from shareholders' money. Quality managers want it high and steady.",
     "debt": "Moderate debt lets a company survive bad years. Not applied to banks and insurers, whose balance sheets work differently.",
     "cash": "Profit backed by operating cash flow is more trustworthy. Weak cash conversion is an early warning sign.",
@@ -215,11 +218,18 @@ def _quality(F, i, idx, P):
         yld = F.div[idx] / F.Cf[i, idx]
     roe, de, conv, fin = F.roe[idx], F.de[idx], F.conv[idx], F.fin[idx]
     have = ~np.isnan(roe) & ~np.isnan(pe)
+    i1 = max(i - 252, 0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        chg1y = F.Cf[i, idx] / F.Cf[i1, idx] - 1
+    not_trap = (np.nan_to_num(yld, nan=0.0) <= P.get("yield_max", 0.15)) & (np.nan_to_num(pe, nan=99.0) >= P.get("pe_min", 3.0))
+    not_knife = np.isnan(chg1y) | (chg1y > -P.get("fall_max", 0.5))
     checks = np.vstack([
         np.where(have, _ge(roe, P["roe_min"]), 0.0),
         np.where(fin, NA, _le(de, P["de_max"])),
         np.where(fin, NA, _ge(conv, P["conv_min"])),
         np.where(have, _le(pe_rel, P["pe_rel_max"]), 0.0),
+        np.where(have, not_trap, 0.0),
+        not_knife.astype(float),
         np.full(len(idx), NA),
     ]).T.astype(float)
     parts = np.vstack([_rank(roe), _rank(-de), _rank(conv), _rank(-pe_rel), _rank(yld)])
@@ -229,13 +239,13 @@ def _quality(F, i, idx, P):
             warnings.simplefilter("ignore", RuntimeWarning)
             m = np.nanmean(parts, axis=0)
     score = np.where(have, np.nan_to_num(m), 0.0)
-    return score, checks, {"yield": yld, "have": have}
+    return score, checks, {"yield": yld, "have": have, "chg1y": chg1y}
 
 
 def _quality_desc(F, i, j, P, ex):
     k = ex["k"]
     if not ex["have"][k]:
-        return [("Fundamentals available", "missing from free data", "roe"), ("", "", ""), ("", "", ""), ("", "", ""), ("", "", "")]
+        return [("Fundamentals available", "missing from free data", "roe")] + [("", "", "")] * 6
     fin = F.fin[j]
     return [
         (f"Return on equity at least {P['roe_min']:.0%}", _pct(F.roe[j]), "roe"),
@@ -244,6 +254,10 @@ def _quality_desc(F, i, j, P, ex):
         ("Cash conversion check" if fin else f"Operating cash flow at least {P['conv_min']:.0%} of profit",
          "not applied (financial company)" if fin else (f"{F.conv[j]:.2f}x" if not np.isnan(F.conv[j]) else "n/a"), "cash"),
         (f"P/E no more than {P['pe_rel_max'] - 1:.0%} above sector median", f"P/E {F.pe[i, j]:.1f} vs sector {F.pe_sector_med[i, j]:.1f}", "pe"),
+        (f"Not too good to be true (dividend under {P.get('yield_max', 0.15):.0%}, P/E at least {P.get('pe_min', 3):.0f})",
+         f"dividend {_pct(ex['yield'][k])}, P/E {F.pe[i, j]:.1f}", "trap"),
+        (f"Price not down more than {P.get('fall_max', 0.5):.0%} in a year",
+         _pct(ex["chg1y"][k]) + " over 12 months" if not np.isnan(ex["chg1y"][k]) else "not enough history", "knife"),
         ("Dividend yield (cash, before franking)", _pct(ex["yield"][k]), "yield"),
     ]
 
