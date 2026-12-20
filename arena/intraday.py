@@ -271,6 +271,34 @@ def fetch_live_prices(tickers):
     return out, today
 
 
+def refresh_market_tiles(markets):
+    """During trading, update the market backdrop tiles with delayed prices.
+    Each tile gets `status`: "delayed" (moving today) or "close" (last close),
+    and `as_of` (Sydney time of the price)."""
+    import yfinance as yf
+    _yf_cache(yf)
+    tks = [m["ticker"] for m in markets if m.get("ticker")]
+    if not tks:
+        return markets
+    df = yf.download(tks, period="5d", interval="1d", auto_adjust=False, group_by="column", progress=False, threads=True)
+    if df is None or df.empty:
+        return markets
+    close = df["Close"] if isinstance(df.columns, pd.MultiIndex) else df[["Close"]].rename(columns={"Close": tks[0]})
+    now = datetime.now(SYD)
+    for m in markets:
+        if m.get("ticker") not in close.columns:
+            continue
+        sr = close[m["ticker"]].dropna()
+        if len(sr) < 2:
+            continue
+        d = pd.Timestamp(sr.index[-1]).date().isoformat()
+        moving = d == now.date().isoformat() or d > m.get("date", "")
+        m.update(last=round(float(sr.iloc[-1]), 4), chg_1d=float(sr.iloc[-1] / sr.iloc[-2] - 1), date=d,
+                 status="delayed" if moving else "close",
+                 as_of=now.isoformat(timespec="minutes") if moving else m.get("as_of"))
+    return markets
+
+
 # --------------------------------------------------------------------------
 # trading helpers (same record format as the evening engine)
 # --------------------------------------------------------------------------
@@ -527,6 +555,10 @@ class Watch:
         if force_all or now_ts - self.last["head"] >= self.HEAD_EVERY:
             self.last["head"] = now_ts
             new_heads = self.poll_headlines()
+            try:
+                refresh_market_tiles(self.macro.get("markets", []))
+            except Exception as e:
+                log.warning("Market tiles refresh failed: %s", e)
         price_due = force_all or now_ts - self.last["price"] >= self.PRICE_EVERY
         if price_due:
             self.last["price"] = now_ts

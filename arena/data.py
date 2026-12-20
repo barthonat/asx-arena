@@ -508,6 +508,7 @@ def fetch_macro():
                 "above_200d": bool(last > h.tail(200).mean()) if len(h) >= 200 else None,
                 "spark": [round(float(v), 4) for v in h.tail(63).values],
                 "spark_from": h.tail(63).index[0].date().isoformat(),
+                "status": "close", "as_of": h.index[-1].date().isoformat(),
             })
         except Exception as e:
             log.warning("Macro %s failed: %s", tk, e)
