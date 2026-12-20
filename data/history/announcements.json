@@ -4480,6 +4480,28 @@
  ],
  "GPT.AX": [
   {
+   "id": "2924-03176977-2A1718041",
+   "date": "2026-12-20",
+   "time": "2026-12-20T22:38:31.000Z",
+   "headline": "2026 Estimated Distribution and Investor Calendar",
+   "price_sensitive": true,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/gpt"
+  },
+  {
+   "id": "2924-03176962-2A1718034",
+   "date": "2026-12-20",
+   "time": "2026-12-20T22:31:56.000Z",
+   "headline": "Dividend/Distribution - GPT",
+   "price_sensitive": true,
+   "types": [
+    "DISTRIBUTION ANNOUNCEMENT"
+   ],
+   "url": "https://www.marketindex.com.au/asx/gpt"
+  },
+  {
    "id": "2924-03159452-2A1709463",
    "date": "2026-11-08",
    "time": "2026-11-08T22:27:41.000Z",
@@ -8421,6 +8443,17 @@
   }
  ],
  "RWC.AX": [
+  {
+   "id": "2924-03177010-3A709454",
+   "date": "2026-12-20",
+   "time": "2026-12-20T22:53:06.000Z",
+   "headline": "Removal from Official List",
+   "price_sensitive": false,
+   "types": [
+    "ASX ANNOUNCEMENT"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rwc"
+  },
   {
    "id": "2924-03176818-3A709423",
    "date": "2026-12-20",
