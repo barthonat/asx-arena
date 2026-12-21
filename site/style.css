@@ -335,3 +335,5 @@ details.bigpic p{margin:8px 0 0}
 .datewrap input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .datewrap .datein{display:inline-block;font-weight:600}
 .size.fill{color:var(--accent)}
+
+.size.skip{color:var(--warn,#e0a040)}

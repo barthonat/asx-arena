@@ -28,7 +28,7 @@ MIN_TURNOVER = 1_000_000       # A$ average daily value traded (liquidity filter
 ORDER_EXPIRY_DAYS = 3          # cancel an order if the stock doesn't trade
 # "Price jumped" rule: skip a planned buy if the stock opens more than this far above
 # the close it was planned on, then re-check it that evening. None = rule off for that style.
-GAP_SKIP = {"quality": None, "momentum": None, "positioning": None, "technical": None}
+GAP_SKIP = {r: 0.05 for r in ("quality", "earnings", "trend", "positioning")}   # tested 2018-2026: rarely triggers, returns unchanged on average
 
 # Learning guardrails
 MIN_SAMPLE_FOR_SUGGESTION = 30

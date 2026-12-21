@@ -608,6 +608,13 @@ class Watch:
                     if key in done or not px:
                         continue
                     buy = o["side"] == "buy"
+                    cap, prev = config.GAP_SKIP.get(st.get("role")), self.prices.get(o["ticker"], {}).get("prev")
+                    if buy and cap is not None and prev and px > prev * (1 + cap):
+                        self.open_fills.append({"mode": mode, "model": mid, "side": "buy", "code": key[2], "skipped": True,
+                                                "open": round(px, 4), "prev_close": round(prev, 4), "gap": round(px / prev - 1, 4),
+                                                "shares": 0, "value": 0, "total": 0, "fill_price": None,
+                                                "seen_at": now.strftime("%H:%M")})
+                        continue
                     fill = px * (1 + config.SLIPPAGE) if buy else px * (1 - config.SLIPPAGE)
                     if buy:
                         shares = int(min(o.get("target_value", 0), max(st["cash"] - config.BROKERAGE, 0)) // fill)
