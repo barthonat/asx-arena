@@ -2104,6 +2104,28 @@
  ],
  "BXB.AX": [
   {
+   "id": "2924-03177498-2A1718303",
+   "date": "2026-12-21",
+   "time": "2026-12-21T21:32:26.000Z",
+   "headline": "Notification of cessation of securities - BXB",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bxb"
+  },
+  {
+   "id": "2924-03177492-2A1718267",
+   "date": "2026-12-21",
+   "time": "2026-12-21T21:27:36.000Z",
+   "headline": "Update - Notification of buy-back - BXB",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bxb"
+  },
+  {
    "id": "2924-03176835-2A1717970",
    "date": "2026-12-20",
    "time": "2026-12-20T21:35:01.000Z",
@@ -3208,6 +3230,28 @@
   }
  ],
  "CWY.AX": [
+  {
+   "id": "2924-03177442-3A709543",
+   "date": "2026-12-21",
+   "time": "2026-12-21T21:19:31.000Z",
+   "headline": "Becoming a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cwy"
+  },
+  {
+   "id": "2924-03177439-3A709542",
+   "date": "2026-12-21",
+   "time": "2026-12-21T21:19:21.000Z",
+   "headline": "Ceasing to be a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cwy"
+  },
   {
    "id": "2924-03177381-3A709536",
    "date": "2026-12-21",
@@ -5447,6 +5491,39 @@
   }
  ],
  "JHX.AX": [
+  {
+   "id": "2924-03177446-2A1718252",
+   "date": "2026-12-21",
+   "time": "2026-12-21T21:19:51.000Z",
+   "headline": "Application for quotation of securities - JHX",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/jhx"
+  },
+  {
+   "id": "2924-03177443-2A1718251",
+   "date": "2026-12-21",
+   "time": "2026-12-21T21:19:41.000Z",
+   "headline": "Notification regarding unquoted securities - JHX",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/jhx"
+  },
+  {
+   "id": "2924-03177441-2A1718250",
+   "date": "2026-12-21",
+   "time": "2026-12-21T21:19:31.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/jhx"
+  },
   {
    "id": "2924-03176803-2A1717949",
    "date": "2026-12-20",
@@ -7741,6 +7818,17 @@
   }
  ],
  "PLS.AX": [
+  {
+   "id": "2924-03177427-6A1361658",
+   "date": "2026-12-21",
+   "time": "2026-12-21T21:16:56.000Z",
+   "headline": "Becoming a substantial holder from MS",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pls"
+  },
   {
    "id": "2924-03176128-6A1361134",
    "date": "2026-12-17",
@@ -10141,6 +10229,17 @@
  ],
  "SUN.AX": [
   {
+   "id": "2924-03177417-2A1718262",
+   "date": "2026-12-21",
+   "time": "2026-12-21T20:37:06.000Z",
+   "headline": "Section 259c (2) disclosure",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/sun"
+  },
+  {
    "id": "2924-03176303-2A1717719",
    "date": "2026-12-17",
    "time": "2026-12-17T22:39:16.000Z",
@@ -10971,6 +11070,17 @@
   }
  ],
  "WAF.AX": [
+  {
+   "id": "2924-03177490-6A1361698",
+   "date": "2026-12-21",
+   "time": "2026-12-21T21:27:21.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/waf"
+  },
   {
    "id": "2924-03177398-6A1361642",
    "date": "2026-12-21",
