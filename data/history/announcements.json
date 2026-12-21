@@ -229,6 +229,39 @@
  ],
  "AFI.AX": [
   {
+   "id": "2924-03177036-3A709461",
+   "date": "2026-12-20",
+   "time": "2026-12-20T23:17:16.000Z",
+   "headline": "Amended Weekly Estimated NTA as at 18 December 2026",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/afi"
+  },
+  {
+   "id": "2924-03177033-3A709460",
+   "date": "2026-12-20",
+   "time": "2026-12-20T23:11:11.000Z",
+   "headline": "Weekly Estimated NTA as at 18 December 2026",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/afi"
+  },
+  {
+   "id": "2924-03176945-3A709446",
+   "date": "2026-12-20",
+   "time": "2026-12-20T22:22:56.000Z",
+   "headline": "Update - Notification of buy-back - AFI",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/afi"
+  },
+  {
    "id": "2924-03176252-3A709322",
    "date": "2026-12-17",
    "time": "2026-12-17T22:09:41.000Z",
@@ -400,6 +433,17 @@
  ],
  "ALD.AX": [
   {
+   "id": "2924-03177009-2A1718062",
+   "date": "2026-12-20",
+   "time": "2026-12-20T22:52:46.000Z",
+   "headline": "ACCC Approves Ampol Acquisition of Evie Networks",
+   "price_sensitive": false,
+   "types": [
+    "ASSET ACQUISITION & DISPOSAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/ald"
+  },
+  {
    "id": "2924-03175333-2A1717256",
    "date": "2026-12-15",
    "time": "2026-12-15T23:55:56.000Z",
@@ -456,6 +500,17 @@
   }
  ],
  "ALK.AX": [
+  {
+   "id": "2924-03177379-6A1361632",
+   "date": "2026-12-21",
+   "time": "2026-12-21T08:30:43.000Z",
+   "headline": "Application for quotation of securities - ALK",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/alk"
+  },
   {
    "id": "2924-03174946-6A1360653",
    "date": "2026-12-15",
@@ -571,6 +626,17 @@
  ],
  "ALQ.AX": [
   {
+   "id": "2924-03177372-2A1718234",
+   "date": "2026-12-21",
+   "time": "2026-12-21T08:22:28.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/alq"
+  },
+  {
    "id": "2924-03173828-2A1716603",
    "date": "2026-12-11",
    "time": "2026-12-11T04:24:51.000Z",
@@ -627,6 +693,17 @@
   }
  ],
  "ALX.AX": [
+  {
+   "id": "2924-03176841-2A1717974",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:35:21.000Z",
+   "headline": "French taxes and 2026 and 2027 distribution guidance update",
+   "price_sensitive": true,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/alx"
+  },
   {
    "id": "2924-03171998-2A1715808",
    "date": "2026-12-07",
@@ -856,6 +933,28 @@
  ],
  "ANZ.AX": [
   {
+   "id": "2924-03177331-3A709527",
+   "date": "2026-12-21",
+   "time": "2026-12-21T07:19:53.000Z",
+   "headline": "Notification regarding unquoted securities - ANZ",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/anz"
+  },
+  {
+   "id": "2924-03177287-3A709518",
+   "date": "2026-12-21",
+   "time": "2026-12-21T06:25:53.000Z",
+   "headline": "Change of Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/anz"
+  },
+  {
    "id": "2924-03176090-3A709287",
    "date": "2026-12-17",
    "time": "2026-12-17T07:58:33.000Z",
@@ -912,6 +1011,17 @@
   }
  ],
  "APA.AX": [
+  {
+   "id": "2924-03176744-2A1717959",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:16:46.000Z",
+   "headline": "Security Purchase Plan",
+   "price_sensitive": true,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/apa"
+  },
   {
    "id": "2924-03176179-2A1717652",
    "date": "2026-12-17",
@@ -1083,6 +1193,28 @@
   }
  ],
  "ARG.AX": [
+  {
+   "id": "2924-03177146-2A1718128",
+   "date": "2026-12-21",
+   "time": "2026-12-21T02:56:07.000Z",
+   "headline": "Weekly NTA estimate Fri 18.12.26",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/arg"
+  },
+  {
+   "id": "2924-03177124-2A1718125",
+   "date": "2026-12-21",
+   "time": "2026-12-21T02:20:32.000Z",
+   "headline": "Notification of buy-back - ARG",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/arg"
+  },
   {
    "id": "2924-03175255-2A1717219",
    "date": "2026-12-15",
@@ -1540,6 +1672,17 @@
  ],
  "BGL.AX": [
   {
+   "id": "2924-03177375-6A1361628",
+   "date": "2026-12-21",
+   "time": "2026-12-21T08:25:48.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bgl"
+  },
+  {
    "id": "2924-03176048-6A1361101",
    "date": "2026-12-17",
    "time": "2026-12-17T06:24:43.000Z",
@@ -1778,6 +1921,17 @@
   }
  ],
  "BRG.AX": [
+  {
+   "id": "2924-03177378-2A1718235",
+   "date": "2026-12-21",
+   "time": "2026-12-21T08:28:03.000Z",
+   "headline": "Becoming a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/brg"
+  },
   {
    "id": "2924-03176092-2A1717619",
    "date": "2026-12-17",
@@ -3055,6 +3209,28 @@
  ],
  "CWY.AX": [
   {
+   "id": "2924-03177381-3A709536",
+   "date": "2026-12-21",
+   "time": "2026-12-21T08:33:03.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cwy"
+  },
+  {
+   "id": "2924-03177330-3A709526",
+   "date": "2026-12-21",
+   "time": "2026-12-21T07:15:43.000Z",
+   "headline": "Becoming a substantial holder from MUFG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cwy"
+  },
+  {
    "id": "2924-03176708-3A709395",
    "date": "2026-12-18",
    "time": "2026-12-18T08:30:33.000Z",
@@ -3168,6 +3344,17 @@
   }
  ],
  "DBI.AX": [
+  {
+   "id": "2924-03176880-2A1718003",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:55:51.000Z",
+   "headline": "Appendix 3Y - Change of Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/dbi"
+  },
   {
    "id": "2924-03174625-2A1716939",
    "date": "2026-12-14",
@@ -3339,6 +3526,17 @@
   }
  ],
  "DRO.AX": [
+  {
+   "id": "2924-03177297-2A1718190",
+   "date": "2026-12-21",
+   "time": "2026-12-21T06:31:48.000Z",
+   "headline": "Notification of cessation of securities - DRO",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/dro"
+  },
   {
    "id": "2924-03176578-2A1717847",
    "date": "2026-12-18",
@@ -3682,6 +3880,17 @@
  ],
  "EMR.AX": [
   {
+   "id": "2924-03176910-6A1361441",
+   "date": "2026-12-20",
+   "time": "2026-12-20T22:06:11.000Z",
+   "headline": "Manda Resources IPO Closed Oversubsribed",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/emr"
+  },
+  {
    "id": "2924-03168836-6A1358029",
    "date": "2026-11-30",
    "time": "2026-11-30T06:11:40.000Z",
@@ -3738,6 +3947,28 @@
   }
  ],
  "EOS.AX": [
+  {
+   "id": "2924-03176811-2A1717954",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:32:26.000Z",
+   "headline": "Acquisition of ATS - Presentation",
+   "price_sensitive": true,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/eos"
+  },
+  {
+   "id": "2924-03176810-2A1717953",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:32:16.000Z",
+   "headline": "HELW Amendment (EUR44m)",
+   "price_sensitive": true,
+   "types": [
+    "PROGRESS REPORT"
+   ],
+   "url": "https://www.marketindex.com.au/asx/eos"
+  },
   {
    "id": "2924-03176394-2A1717751",
    "date": "2026-12-17",
@@ -4024,6 +4255,17 @@
  ],
  "FMG.AX": [
   {
+   "id": "2924-03177329-6A1361592",
+   "date": "2026-12-21",
+   "time": "2026-12-21T07:09:58.000Z",
+   "headline": "Notification regarding unquoted securities - FMG",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/fmg"
+  },
+  {
    "id": "2924-03173143-6A1359873",
    "date": "2026-12-09",
    "time": "2026-12-09T22:14:00.000Z",
@@ -4137,6 +4379,17 @@
   }
  ],
  "FRW.AX": [
+  {
+   "id": "2924-03176740-3A709413",
+   "date": "2026-12-20",
+   "time": "2026-12-20T20:30:36.000Z",
+   "headline": "Impairment of Big Chill Distribution",
+   "price_sensitive": true,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/frw"
+  },
   {
    "id": "2924-03174883-3A709059",
    "date": "2026-12-15",
@@ -4309,6 +4562,28 @@
  ],
  "GMD.AX": [
   {
+   "id": "2924-03177373-6A1361621",
+   "date": "2026-12-21",
+   "time": "2026-12-21T08:23:23.000Z",
+   "headline": "Change in substantial holding notice from GMD-late lodgement",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/gmd"
+  },
+  {
+   "id": "2924-03177340-6A1361597",
+   "date": "2026-12-21",
+   "time": "2026-12-21T07:26:58.000Z",
+   "headline": "Notification of cessation of securities - GMD",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/gmd"
+  },
+  {
    "id": "2924-03171960-6A1359407",
    "date": "2026-12-07",
    "time": "2026-12-07T21:19:55.000Z",
@@ -4365,6 +4640,17 @@
   }
  ],
  "GMG.AX": [
+  {
+   "id": "2924-03177229-2A1718161",
+   "date": "2026-12-21",
+   "time": "2026-12-21T05:36:43.000Z",
+   "headline": "Appendix 3Y",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/gmg"
+  },
   {
    "id": "2924-03173852-2A1716612",
    "date": "2026-12-11",
@@ -4844,6 +5130,17 @@
  ],
  "IFT.AX": [
   {
+   "id": "2924-03176739-2A1717950",
+   "date": "2026-12-20",
+   "time": "2026-12-20T20:30:26.000Z",
+   "headline": "Application for quotation of securities - IFT",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/ift"
+  },
+  {
    "id": "2924-03176126-2A1717645",
    "date": "2026-12-17",
    "time": "2026-12-17T20:30:41.000Z",
@@ -4900,6 +5197,17 @@
   }
  ],
  "IGO.AX": [
+  {
+   "id": "2924-03177150-6A1361516",
+   "date": "2026-12-21",
+   "time": "2026-12-21T03:08:17.000Z",
+   "headline": "Notification of cessation of securities - IGO",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/igo"
+  },
   {
    "id": "2924-03176353-6A1361229",
    "date": "2026-12-17",
@@ -5014,6 +5322,17 @@
   }
  ],
  "IMD.AX": [
+  {
+   "id": "2924-03177385-6A1361634",
+   "date": "2026-12-21",
+   "time": "2026-12-21T08:43:23.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/imd"
+  },
   {
    "id": "2924-03174537-6A1360481",
    "date": "2026-12-14",
@@ -5469,6 +5788,17 @@
  ],
  "LSF.AX": [
   {
+   "id": "2924-03176850-3A709418",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:37:01.000Z",
+   "headline": "Net Tangible Asset Backing",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/lsf"
+  },
+  {
    "id": "2924-03176172-3A709300",
    "date": "2026-12-17",
    "time": "2026-12-17T21:24:26.000Z",
@@ -5582,6 +5912,39 @@
   }
  ],
  "LYC.AX": [
+  {
+   "id": "2924-03177277-6A1361567",
+   "date": "2026-12-21",
+   "time": "2026-12-21T06:16:43.000Z",
+   "headline": "Initial Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/lyc"
+  },
+  {
+   "id": "2924-03177211-6A1361542",
+   "date": "2026-12-21",
+   "time": "2026-12-21T05:19:38.000Z",
+   "headline": "Appointment of Non-Executive Director",
+   "price_sensitive": false,
+   "types": [
+    "COMPANY ADMINISTRATION"
+   ],
+   "url": "https://www.marketindex.com.au/asx/lyc"
+  },
+  {
+   "id": "2924-03176760-6A1361374",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:20:51.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/lyc"
+  },
   {
    "id": "2924-03176036-6A1361088",
    "date": "2026-12-17",
@@ -5753,6 +6116,17 @@
   }
  ],
  "MFF.AX": [
+  {
+   "id": "2924-03177183-2A1718139",
+   "date": "2026-12-21",
+   "time": "2026-12-21T04:27:17.000Z",
+   "headline": "Weekly NTA",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mff"
+  },
   {
    "id": "2924-03174423-2A1716853",
    "date": "2026-12-14",
@@ -6061,6 +6435,39 @@
  ],
  "MQG.AX": [
   {
+   "id": "2924-03177314-2A1718201",
+   "date": "2026-12-21",
+   "time": "2026-12-21T06:48:33.000Z",
+   "headline": "Change of Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mqg"
+  },
+  {
+   "id": "2924-03177306-2A1718197",
+   "date": "2026-12-21",
+   "time": "2026-12-21T06:38:58.000Z",
+   "headline": "Completion of Macquarie Bank Capital Notes 2 Resale",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mqg"
+  },
+  {
+   "id": "2924-03177111-2A1718119",
+   "date": "2026-12-21",
+   "time": "2026-12-21T01:47:17.000Z",
+   "headline": "Application for quotation of securities - MQG",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mqg"
+  },
+  {
    "id": "2924-03176666-6A1361345",
    "date": "2026-12-18",
    "time": "2026-12-18T07:36:08.000Z",
@@ -6345,6 +6752,17 @@
   }
  ],
  "NEM.AX": [
+  {
+   "id": "2924-03177342-3A709529",
+   "date": "2026-12-21",
+   "time": "2026-12-21T07:33:18.000Z",
+   "headline": "Update - Dividend/Distribution - NEM",
+   "price_sensitive": false,
+   "types": [
+    "DISTRIBUTION ANNOUNCEMENT"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nem"
+  },
   {
    "id": "2924-03171502-3A708381",
    "date": "2026-12-06",
@@ -6745,6 +7163,50 @@
  ],
  "NWS.AX": [
   {
+   "id": "2924-03177051-2A1718084",
+   "date": "2026-12-20",
+   "time": "2026-12-20T23:35:06.000Z",
+   "headline": "Appendix 3C",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nws"
+  },
+  {
+   "id": "2924-03177050-2A1718082",
+   "date": "2026-12-20",
+   "time": "2026-12-20T23:33:56.000Z",
+   "headline": "Appendix 3C",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nws"
+  },
+  {
+   "id": "2924-03177045-2A1718077",
+   "date": "2026-12-20",
+   "time": "2026-12-20T23:28:21.000Z",
+   "headline": "Notification of cessation of securities - NWS",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nws"
+  },
+  {
+   "id": "2924-03177043-2A1718076",
+   "date": "2026-12-20",
+   "time": "2026-12-20T23:27:36.000Z",
+   "headline": "Notification of cessation of securities - NWS",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nws"
+  },
+  {
    "id": "2924-03176423-2A1717764",
    "date": "2026-12-18",
    "time": "2026-12-18T01:11:47.000Z",
@@ -6859,6 +7321,17 @@
  ],
  "NXT.AX": [
   {
+   "id": "2924-03177300-2A1718193",
+   "date": "2026-12-21",
+   "time": "2026-12-21T06:34:38.000Z",
+   "headline": "Class Action",
+   "price_sensitive": true,
+   "types": [
+    "COMPANY ADMINISTRATION"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nxt"
+  },
+  {
    "id": "2924-03176537-2A1717829",
    "date": "2026-12-18",
    "time": "2026-12-18T05:25:07.000Z",
@@ -6972,6 +7445,17 @@
   }
  ],
  "ORA.AX": [
+  {
+   "id": "2924-03176816-3A709424",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:33:01.000Z",
+   "headline": "Update - Notification of buy-back - ORA",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/ora"
+  },
   {
    "id": "2924-03176215-3A709312",
    "date": "2026-12-17",
@@ -8306,6 +8790,17 @@
  ],
  "RMS.AX": [
   {
+   "id": "2924-03176923-6A1361447",
+   "date": "2026-12-20",
+   "time": "2026-12-20T22:13:36.000Z",
+   "headline": "Rebecca Roe Project fully permitted",
+   "price_sensitive": true,
+   "types": [
+    "PROGRESS REPORT"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rms"
+  },
+  {
    "id": "2924-03176145-6A1361142",
    "date": "2026-12-17",
    "time": "2026-12-17T21:21:01.000Z",
@@ -8681,6 +9176,17 @@
  ],
  "SCG.AX": [
   {
+   "id": "2924-03177098-2A1718111",
+   "date": "2026-12-21",
+   "time": "2026-12-21T01:11:12.000Z",
+   "headline": "Change of Director's Interest Notice - Elliott Rusanow",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/scg"
+  },
+  {
    "id": "2924-03176438-2A1717777",
    "date": "2026-12-18",
    "time": "2026-12-18T01:34:57.000Z",
@@ -8737,6 +9243,28 @@
   }
  ],
  "SDF.AX": [
+  {
+   "id": "2924-03177388-2A1718238",
+   "date": "2026-12-21",
+   "time": "2026-12-21T08:50:43.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/sdf"
+  },
+  {
+   "id": "2924-03177256-2A1718174",
+   "date": "2026-12-21",
+   "time": "2026-12-21T05:58:13.000Z",
+   "headline": "Trading Halt",
+   "price_sensitive": true,
+   "types": [
+    "ASX ANNOUNCEMENT"
+   ],
+   "url": "https://www.marketindex.com.au/asx/sdf"
+  },
   {
    "id": "2924-03176590-2A1717854",
    "date": "2026-12-18",
@@ -9136,6 +9664,50 @@
   }
  ],
  "SIG.AX": [
+  {
+   "id": "2924-03177145-3A709489",
+   "date": "2026-12-21",
+   "time": "2026-12-21T02:55:02.000Z",
+   "headline": "Appendix 3Y - Change in Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/sig"
+  },
+  {
+   "id": "2924-03177144-3A709488",
+   "date": "2026-12-21",
+   "time": "2026-12-21T02:54:32.000Z",
+   "headline": "Appendix 3Y - Change in Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/sig"
+  },
+  {
+   "id": "2924-03177143-3A709487",
+   "date": "2026-12-21",
+   "time": "2026-12-21T02:53:12.000Z",
+   "headline": "Appendix 3Y - Change in Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/sig"
+  },
+  {
+   "id": "2924-03177139-3A709485",
+   "date": "2026-12-21",
+   "time": "2026-12-21T02:46:32.000Z",
+   "headline": "Notification regarding unquoted securities - SIG",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/sig"
+  },
   {
    "id": "2924-03174862-3A709058",
    "date": "2026-12-15",
@@ -9625,6 +10197,28 @@
   }
  ],
  "TAH.AX": [
+  {
+   "id": "2924-03177363-3A709534",
+   "date": "2026-12-21",
+   "time": "2026-12-21T08:04:33.000Z",
+   "headline": "Becoming a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/tah"
+  },
+  {
+   "id": "2924-03176846-3A709431",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:36:21.000Z",
+   "headline": "Ceasing to be a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/tah"
+  },
   {
    "id": "2924-03176644-3A709385",
    "date": "2026-12-18",
@@ -10196,6 +10790,17 @@
  ],
  "VEA.AX": [
   {
+   "id": "2924-03177391-3A709538",
+   "date": "2026-12-21",
+   "time": "2026-12-21T08:54:43.000Z",
+   "headline": "Ceasing to be a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/vea"
+  },
+  {
    "id": "2924-03176567-3A709373",
    "date": "2026-12-18",
    "time": "2026-12-18T05:55:43.000Z",
@@ -10367,6 +10972,17 @@
  ],
  "WAF.AX": [
   {
+   "id": "2924-03177398-6A1361642",
+   "date": "2026-12-21",
+   "time": "2026-12-21T09:00:43.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/waf"
+  },
+  {
    "id": "2924-03172220-6A1359479",
    "date": "2026-12-08",
    "time": "2026-12-08T01:14:35.000Z",
@@ -10423,6 +11039,17 @@
   }
  ],
  "WAM.AX": [
+  {
+   "id": "2924-03176990-2A1718051",
+   "date": "2026-12-20",
+   "time": "2026-12-20T22:42:51.000Z",
+   "headline": "Geoff Wilson Appendix 3Y",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/wam"
+  },
   {
    "id": "2924-03176309-2A1717723",
    "date": "2026-12-17",
@@ -10652,6 +11279,17 @@
  ],
  "WGX.AX": [
   {
+   "id": "2924-03177276-6A1361566",
+   "date": "2026-12-21",
+   "time": "2026-12-21T06:16:18.000Z",
+   "headline": "Initial Director's Interest Notice - D. Gollan",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/wgx"
+  },
+  {
    "id": "2924-03175675-6A1360961",
    "date": "2026-12-16",
    "time": "2026-12-16T21:52:07.000Z",
@@ -10823,6 +11461,17 @@
  ],
  "WOR.AX": [
   {
+   "id": "2924-03177044-2A1718078",
+   "date": "2026-12-20",
+   "time": "2026-12-20T23:28:11.000Z",
+   "headline": "Notification of cessation of securities - WOR",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/wor"
+  },
+  {
    "id": "2924-03175820-2A1717488",
    "date": "2026-12-16",
    "time": "2026-12-16T23:11:22.000Z",
@@ -10880,6 +11529,28 @@
  ],
  "WOW.AX": [
   {
+   "id": "2924-03177252-2A1718177",
+   "date": "2026-12-21",
+   "time": "2026-12-21T05:55:33.000Z",
+   "headline": "Appendix 3Y - Jon Alferness",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/wow"
+  },
+  {
+   "id": "2924-03177247-2A1718171",
+   "date": "2026-12-21",
+   "time": "2026-12-21T05:51:43.000Z",
+   "headline": "Notification regarding unquoted securities - WOW",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/wow"
+  },
+  {
    "id": "2924-03175492-2A1717344",
    "date": "2026-12-16",
    "time": "2026-12-16T06:10:08.000Z",
@@ -10936,6 +11607,17 @@
   }
  ],
  "WTC.AX": [
+  {
+   "id": "2924-03176807-2A1717975",
+   "date": "2026-12-20",
+   "time": "2026-12-20T21:31:51.000Z",
+   "headline": "Change of Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/wtc"
+  },
   {
    "id": "2924-03175020-2A1717113",
    "date": "2026-12-15",
