@@ -339,7 +339,21 @@ async function fillAll(){
   const reviews = ds.map(d => ({d, n: d.tracking?.next_review_in_days})).filter(x => x.n != null).sort((a, b) => a.n - b.n);
   const soonest = reviews.length ? reviews.filter(x => x.n === reviews[0].n) : [];
   $('#nextcard').innerHTML = `<h3>${c.morning ? 'This morning’s trades' : 'Next at the open'} <span class="grow"></span>${chip.when(c)}</h3>${c.morning ? `<div class="tiny muted" style="padding:0 16px 6px">These were planned last night and bought at today’s open. New plans for ${esc(fd(c.nextOpen))} appear after tonight’s check (about 7:30pm).</div>` : ''}${styFilter()}` + (noFollow() ? noFollow() : plans.length
-    ? plans.map(({d, o}) => {const mm = S.models.find(m => m.id === d.id);return `<a class="item" href="#/plan/${d.id}/${encodeURIComponent(o.code)}/${o.side}"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span><span class="mchip">${sic(mm.role, 'width:13px;height:13px')}${esc(mname(mm))}</span>${fillFor(d.id, o.code, o.side) ? fillLine(fillFor(d.id, o.code, o.side)) : sizeLine(o)}<span class="d" style="display:block">${esc(firstSentence(o.summary))}</span></span><span class="chip ${o.side}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span></a>`}).join('')
+    ? (() => {
+        const groups = [];plans.forEach(p => {let g = groups.find(x => x.d.id === p.d.id);if(!g) groups.push(g = {d: p.d, items: []});g.items.push(p.o)});
+        const open = store.get('nextOpenGroups', []);
+        return groups.map(({d, items}) => {
+          const mm = S.models.find(m => m.id === d.id);
+          const nb = items.filter(o => o.side === 'buy').length, ns = items.length - nb;
+          const fills = items.map(o => fillFor(d.id, o.code, o.side)).filter(f => f && !f.skipped);
+          const spent = fills.filter(f => f.side === 'buy').reduce((a, f) => a + f.total, 0), back = fills.filter(f => f.side === 'sell').reduce((a, f) => a + f.total, 0);
+          const amt = c.morning && fills.length ? `${spent ? money(spent) + ' spent' : ''}${spent && back ? ' · ' : ''}${back ? money(back) + ' back' : ''}`
+            : (() => {const a = items.filter(o => o.side === 'buy').reduce((t, o) => t + (o.amount || 0), 0);return a ? 'about ' + money(a) + ' to invest' : ''})();
+          return `<details class="x grp-trades" data-grp="${d.id}"${open.includes(d.id) ? ' open' : ''}><summary><span class="main grow"><span class="t">${sic(mm.role, 'width:14px;height:14px;vertical-align:-2px')} ${esc(mname(mm))}</span>
+            <span class="d" style="display:block">${[nb ? `${nb} buy${nb > 1 ? 's' : ''}` : '', ns ? `${ns} sell${ns > 1 ? 's' : ''}` : '', amt].filter(Boolean).join(' · ')}</span></span>${icon.chev}</summary>
+            ${items.map(o => `<a class="item" href="#/plan/${d.id}/${encodeURIComponent(o.code)}/${o.side}"><span class="code">${esc(o.code)}</span><span class="main"><span class="t">${o.side === 'buy' ? 'Buy' : 'Sell'} ${esc(o.name)}</span>${fillFor(d.id, o.code, o.side) ? fillLine(fillFor(d.id, o.code, o.side)) : sizeLine(o)}<span class="d" style="display:block">${esc(firstSentence(o.summary))}</span></span><span class="chip ${o.side}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span></a>`).join('')}</details>`;
+        }).join('');
+      })()
     : `<div style="padding:4px 16px 14px" class="small"><p>${c.morning ? 'No trades at today’s open.' : `No trades are planned for the ${fd(c.orderDay)} open.`} Models only sell between reviews, and none of their holdings broke a rule.</p>${soonest.length ? `<p class="muted" style="margin:0">Next ${T('review', 'full review')}: ${soonest.slice(0, 4).map(x => esc(mname(S.models.find(m => m.id === x.d.id)))).join(', ')}${soonest.length > 4 ? ` and ${soonest.length - 4} more` : ''}, in ${soonest[0].n} trading day${soonest[0].n === 1 ? '' : 's'}.</p>` : ''}</div>`);
   // latest moves across models, with a "since you last looked" marker
   const seen = store.get('seen', null);
@@ -962,6 +976,8 @@ document.addEventListener('click', e => {
   const r = e.target.closest('[data-href]');if(r && !e.target.closest('a')) location.hash = r.dataset.href;
 });
 document.addEventListener('keydown', e => {if(e.key === 'Escape') closeSheet()});
+document.addEventListener('toggle', e => {const g = e.target.dataset && e.target.dataset.grp;if(!g) return;
+  const o = new Set(store.get('nextOpenGroups', []));e.target.open ? o.add(g) : o.delete(g);store.set('nextOpenGroups', [...o])}, true);
 document.addEventListener('change', e => {
   if(e.target.dataset && e.target.dataset.newsdate){
     const v = e.target.value, ds = NEWS.days || [];if(!v || !ds.length) return;

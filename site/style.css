@@ -351,3 +351,5 @@ body.dnd .zone{min-height:90px;border-radius:18px;outline:1.5px dashed var(--lin
 .ghost{position:fixed;left:0;top:0;z-index:999;pointer-events:none;overflow:hidden;opacity:.9;box-shadow:0 18px 40px rgba(0,0,0,.45);border-radius:var(--radius,16px)}
 .ghost>.card{margin:0}
 .linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
+details.grp-trades>.item{padding-left:28px;background:rgba(127,127,127,.04)}
+details.grp-trades[open]>summary .t{color:var(--accent)}
