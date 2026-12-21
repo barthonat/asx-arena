@@ -494,7 +494,7 @@ function widget(w, z, i, L){
   const zi = ZONES.indexOf(z), bar = UI.arrange ? `<div class="wbar"><span class="grip" title="Drag to move">⠿</span><b>${esc(name)}</b><span class="grow"></span>
     <button data-fn="wMove" data-arg="${w}:up" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button><button data-fn="wMove" data-arg="${w}:down" ${i === L[z].length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
     <button data-fn="wMove" data-arg="${w}:left" ${zi === 0 ? 'disabled' : ''} aria-label="Move to the previous column">←</button><button data-fn="wMove" data-arg="${w}:right" ${zi === 3 ? 'disabled' : ''} aria-label="Move to the next column">→</button></div>` : '';
-  return `<div class="w${UI.arrange ? ' arr' : ''}" data-w="${w}" ${UI.arrange ? 'draggable="true"' : ''}>${UI.arrange ? '' : html}</div>`;
+  return `<div class="w${UI.arrange ? ' arr' : ''}" data-w="${w}" ${UI.arrange ? 'draggable="true"' : ''}>${bar}${UI.arrange ? '' : html}</div>`;
 }
 function today(){
   const L = layout(), zone = z => `<div class="zone" data-zone="${z}">${L[z].map((w, i) => widget(w, z, i, L)).join('')}${UI.arrange ? '<div class="dropend">Drop here</div>' : ''}</div>`;
