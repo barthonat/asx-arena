@@ -477,17 +477,57 @@ function portfoliosCard(){
 }
 
 function modeNote(){return FRESH() ? `<div class="banner"><div><b>Fresh start mode</b>Each model began with $10,000 in cash and placed its first orders on ${esc(fd(REC.dates[0]))}’s close, using the same rules and the same history as the track record. This is what you’d have if you’d started copying it then. <button class="term" data-fn="toggleMode" style="text-decoration:underline">Switch to the track record</button></div></div>` : ''}
+/* ---------- Today layout: widgets the user can move (saved on this device) ---------- */
+const WIDGETS = {status: ['Status', statusCard], tiles: ['Market backdrop', tilesCard], news: ['Today’s headlines', todayNewsCard],
+  next: ['Next at the open', nextCard], moves: ['Latest moves', movesCard], portfolios: ['How each portfolio is doing', portfoliosCard], mine: ['My pick', mineCard]};
+const ZONES = ['top', 'c1', 'c2', 'c3'];
+const LAYOUT0 = {top: ['status', 'tiles'], c1: ['news'], c2: ['next', 'moves'], c3: ['portfolios', 'mine']};
+function layout(){
+  const L = store.get('layout', null), out = {top: [], c1: [], c2: [], c3: []}, seen = new Set();
+  if(L) ZONES.forEach(z => (L[z] || []).forEach(w => {if(WIDGETS[w] && !seen.has(w)){out[z].push(w);seen.add(w)}}));
+  ZONES.forEach(z => LAYOUT0[z].forEach(w => {if(!seen.has(w)){out[z].push(w);seen.add(w)}}));   // new widgets land in their default spot
+  return out;
+}
+function widget(w, z, i, L){
+  const [name, fn] = WIDGETS[w], html = fn();
+  if(!html && !UI.arrange) return '';
+  const zi = ZONES.indexOf(z), bar = UI.arrange ? `<div class="wbar"><span class="grip" title="Drag to move">⠿</span><b>${esc(name)}</b><span class="grow"></span>
+    <button data-fn="wMove" data-arg="${w}:up" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button><button data-fn="wMove" data-arg="${w}:down" ${i === L[z].length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+    <button data-fn="wMove" data-arg="${w}:left" ${zi === 0 ? 'disabled' : ''} aria-label="Move to the previous column">←</button><button data-fn="wMove" data-arg="${w}:right" ${zi === 3 ? 'disabled' : ''} aria-label="Move to the next column">→</button></div>` : '';
+  return `<div class="w${UI.arrange ? ' arr' : ''}" data-w="${w}" ${UI.arrange ? 'draggable="true"' : ''}>${bar}${html || `<div class="card empty small">Hidden while you follow a model</div>`}</div>`;
+}
 function today(){
-  $('#app').innerHTML = `${statusCard()}${modeNote()}${tilesCard()}
-   <div class="cols three"><div>
-     ${todayNewsCard()}
-   </div><div>
-     ${nextCard()}${movesCard()}
-   </div><div>
-     ${portfoliosCard()}${mineCard()}
-   </div></div>${foot()}`;
+  const L = layout(), zone = z => `<div class="zone" data-zone="${z}">${L[z].map((w, i) => widget(w, z, i, L)).join('')}${UI.arrange ? '<div class="dropend">Drop here</div>' : ''}</div>`;
+  $('#app').innerHTML = `${modeNote()}${zone('top')}
+   <div class="cols three">${zone('c1')}${zone('c2')}${zone('c3')}</div>
+   <div class="row" style="justify-content:center;gap:8px;margin:6px 0 2px">${UI.arrange
+     ? '<button class="btn" data-fn="arrange">Done</button><button class="btn" data-fn="resetLayout">Reset layout</button>'
+     : '<button class="btn ghost small" data-fn="arrange">Rearrange this page</button>'}</div>${UI.arrange ? '<p class="tiny muted" style="text-align:center;margin:0">Drag a box by its ⠿ handle, or use the arrows. ← → move it between the full-width row and the three columns. Saved on this device.</p>' : ''}${foot()}`;
   fillMine().catch(() => {});fillAll().catch(() => {});fillTodayNews().catch(() => {});
 }
+function saveLayout(L){store.set('layout', L);route(true)}
+function moveWidget(w, dir){
+  const L = layout(), z = ZONES.find(k => L[k].includes(w)), a = L[z], i = a.indexOf(w);
+  if(dir === 'up' && i > 0) [a[i - 1], a[i]] = [a[i], a[i - 1]];
+  else if(dir === 'down' && i < a.length - 1) [a[i + 1], a[i]] = [a[i], a[i + 1]];
+  else if(dir === 'left' || dir === 'right'){
+    const nz = ZONES[ZONES.indexOf(z) + (dir === 'left' ? -1 : 1)];if(!nz) return;
+    a.splice(i, 1);L[nz].splice(Math.min(i, L[nz].length), 0, w);
+  }
+  saveLayout(L);
+}
+let DRAG = null;
+document.addEventListener('dragstart', e => {const w = e.target.closest && e.target.closest('.w.arr');if(!w) return;DRAG = w.dataset.w;w.classList.add('dragging');try{e.dataTransfer.setData('text/plain', DRAG);e.dataTransfer.effectAllowed = 'move'}catch(_){}});
+document.addEventListener('dragend', e => {DRAG = null;document.querySelectorAll('.dragging,.dropto').forEach(x => x.classList.remove('dragging', 'dropto'))});
+document.addEventListener('dragover', e => {if(!DRAG) return;const t = e.target.closest('.w.arr, .dropend');if(!t) return;e.preventDefault();
+  document.querySelectorAll('.dropto').forEach(x => x.classList.remove('dropto'));t.classList.add('dropto')});
+document.addEventListener('drop', e => {
+  if(!DRAG) return;const t = e.target.closest('.w.arr, .dropend');if(!t) return;e.preventDefault();
+  const L = layout(), w = DRAG, to = t.closest('.zone').dataset.zone;
+  ZONES.forEach(z => {L[z] = L[z].filter(x => x !== w)});
+  const before = t.classList.contains('w') ? t.dataset.w : null, i = before ? L[to].indexOf(before) : L[to].length;
+  L[to].splice(i < 0 ? L[to].length : i, 0, w);DRAG = null;saveLayout(L);
+});
 
 /* ================= COMPARE ================= */
 function compare(){
@@ -856,6 +896,9 @@ function ics(){
 
 /* ---------- events (no inline handlers: CSP) ---------- */
 const FN = {
+  arrange: () => {UI.arrange = !UI.arrange;route(true)},
+  wMove: a => {const [w, d] = String(a).split(':');moveWidget(w, d)},
+  resetLayout: () => {store.set('layout', null);route(true)},
   setRisk: a => {UI.risk = a;store.set('risk', a);route(true)},
   toggleMode: () => {switchMode().catch(() => {})},
   setPeriod: a => {UI.period = a;store.set('period', a);route(true)},
