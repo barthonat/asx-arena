@@ -710,11 +710,28 @@ class Watch:
             return changed, bool(acts)
         return changed, False
 
-    def model_today(self, states=None):
+    def model_today(self, states=None, mode="record"):
         out = {}
         for mid, s in (states if states is not None else self.states).items():
             eq = s["cash"]
+            sold = set()
+            # this morning's fills: not in the saved state until tonight, so apply them here
+            for f in self.open_fills:
+                if f.get("mode") != mode or f["model"] != mid or f.get("skipped"):
+                    continue
+                t = f["code"] + ".AX"
+                last = self.prices.get(t, {}).get("price") or f["fill_price"]
+                f["last"], f["last_at"] = round(last, 4), datetime.now(SYD).strftime("%H:%M")
+                if f["side"] == "buy":
+                    eq += f["shares"] * last - f["total"]
+                    f["now_value"] = round(f["shares"] * last, 2)
+                    f["gain"] = round(f["shares"] * last - f["total"], 2)
+                else:
+                    eq += f["total"]
+                    sold.add(t)
             for t, p in s["positions"].items():
+                if t in sold:
+                    continue
                 last = self.prices.get(t, {}).get("price")
                 if last is None:
                     last = next((h["last"] for h in s.get("tracking", {}).get("holdings", []) if h["ticker"] == t), p["avg_price"])
@@ -737,8 +754,8 @@ class Watch:
             "headlines": sorted(self.day_headlines, key=lambda h: h.get("published", h.get("time", "")), reverse=True)[:80],
             "announcements": self.anns_today, "actions": self.actions,
             "model_today": self.model_today() if self.pdate else {},
+            "model_today_fresh": self.model_today(self.fstates, "fresh") if (self.pdate and self.fstates) else {},
             "open_fills": self.open_fills,
-            "model_today_fresh": self.model_today(self.fstates) if (self.pdate and self.fstates) else {},
             "intervals": {"announcements_min": self.ANN_EVERY // 60, "prices_min": self.PRICE_EVERY // 60,
                           "headlines_min": self.HEAD_EVERY // 60},
         }
