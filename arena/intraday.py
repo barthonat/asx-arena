@@ -745,16 +745,18 @@ class Watch:
         self.seen_p.parent.mkdir(parents=True, exist_ok=True)
         self.seen_p.write_text(json.dumps(sorted(self.seen)[-8000:]))
         now = datetime.now(SYD)
+        prev_nw = self.macro.get("news_watch") or {}
+        keep = prev_nw.get("date") == self.today and not self.pdate   # no prices this pass: keep the day's last values
         self.macro["news_watch"] = {
             "date": self.today, "checked_at": now.strftime("%H:%M"),
             "reader": "Claude" if (self.claude_used or os.environ.get("ANTHROPIC_API_KEY")) else "keyword rules",
             "index_change": self.prices.get(config.INDEX, {}).get("chg") if self.pdate else None,
-            "prices_as_of": now.strftime("%H:%M") + " (about 20 minutes delayed)" if self.pdate else None,
+            "prices_as_of": now.strftime("%H:%M") + " (about 20 minutes delayed)" if self.pdate else (prev_nw.get("prices_as_of") if keep else None),
             "shock": bool(getattr(self, "shock", False)),
             "headlines": sorted(self.day_headlines, key=lambda h: h.get("published", h.get("time", "")), reverse=True)[:80],
             "announcements": self.anns_today, "actions": self.actions,
-            "model_today": self.model_today() if self.pdate else {},
-            "model_today_fresh": self.model_today(self.fstates, "fresh") if (self.pdate and self.fstates) else {},
+            "model_today": self.model_today() if self.pdate else (prev_nw.get("model_today", {}) if keep else {}),
+            "model_today_fresh": self.model_today(self.fstates, "fresh") if (self.pdate and self.fstates) else (prev_nw.get("model_today_fresh", {}) if keep else {}),
             "open_fills": self.open_fills,
             "intervals": {"announcements_min": self.ANN_EVERY // 60, "prices_min": self.PRICE_EVERY // 60,
                           "headlines_min": self.HEAD_EVERY // 60},
