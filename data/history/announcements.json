@@ -9297,6 +9297,17 @@
  ],
  "SOL.AX": [
   {
+   "id": "2924-03177110-2A1718117",
+   "date": "2026-12-21",
+   "time": "2026-12-21T01:43:47.000Z",
+   "headline": "Notification of cessation of securities - SOL",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/sol"
+  },
+  {
    "id": "2924-03176088-2A1717616",
    "date": "2026-12-17",
    "time": "2026-12-17T07:52:48.000Z",
