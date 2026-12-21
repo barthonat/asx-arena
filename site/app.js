@@ -489,20 +489,21 @@ function layout(){
   return out;
 }
 function widget(w, z, i, L){
-  const [name, fn] = WIDGETS[w], html = fn();
+  const [name, fn] = WIDGETS[w], html = UI.arrange ? 'x' : fn();
   if(!html && !UI.arrange) return '';
   const zi = ZONES.indexOf(z), bar = UI.arrange ? `<div class="wbar"><span class="grip" title="Drag to move">⠿</span><b>${esc(name)}</b><span class="grow"></span>
     <button data-fn="wMove" data-arg="${w}:up" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button><button data-fn="wMove" data-arg="${w}:down" ${i === L[z].length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
     <button data-fn="wMove" data-arg="${w}:left" ${zi === 0 ? 'disabled' : ''} aria-label="Move to the previous column">←</button><button data-fn="wMove" data-arg="${w}:right" ${zi === 3 ? 'disabled' : ''} aria-label="Move to the next column">→</button></div>` : '';
-  return `<div class="w${UI.arrange ? ' arr' : ''}" data-w="${w}" ${UI.arrange ? 'draggable="true"' : ''}>${bar}${html || `<div class="card empty small">Hidden while you follow a model</div>`}</div>`;
+  return `<div class="w${UI.arrange ? ' arr' : ''}" data-w="${w}" ${UI.arrange ? 'draggable="true"' : ''}>${UI.arrange ? '' : html}</div>`;
 }
 function today(){
   const L = layout(), zone = z => `<div class="zone" data-zone="${z}">${L[z].map((w, i) => widget(w, z, i, L)).join('')}${UI.arrange ? '<div class="dropend">Drop here</div>' : ''}</div>`;
-  $('#app').innerHTML = `${modeNote()}${zone('top')}
-   <div class="cols three">${zone('c1')}${zone('c2')}${zone('c3')}</div>
-   <div class="row" style="justify-content:center;gap:8px;margin:6px 0 2px">${UI.arrange
-     ? '<button class="btn" data-fn="arrange">Done</button><button class="btn" data-fn="resetLayout">Reset layout</button>'
-     : '<button class="btn ghost small" data-fn="arrange">Rearrange this page</button>'}</div>${UI.arrange ? '<p class="tiny muted" style="text-align:center;margin:0">Drag a box by its ⠿ handle, or use the arrows. ← → move it between the full-width row and the three columns. Saved on this device.</p>' : ''}${foot()}`;
+  const btn = UI.arrange
+    ? '<div class="row" style="justify-content:flex-end;gap:8px;margin:8px 0"><span class="tiny muted grow">Drag a box by ⠿ or use the arrows. ← → move it between the full-width row and the three columns. Saved on this device.</span><button class="btn" data-fn="resetLayout">Reset</button><button class="btn" data-fn="arrange">Done</button></div>'
+    : '<div class="row" style="justify-content:flex-end;margin:4px 0 -6px"><button class="btn ghost small" data-fn="arrange">⠿ Rearrange</button></div>';
+  $('#app').innerHTML = `${modeNote()}${btn}${zone('top')}
+   <div class="cols three">${zone('c1')}${zone('c2')}${zone('c3')}</div>${foot()}`;
+  if(UI.arrange) return;
   fillMine().catch(() => {});fillAll().catch(() => {});fillTodayNews().catch(() => {});
 }
 function saveLayout(L){store.set('layout', L);route(true)}

@@ -340,14 +340,14 @@ details.bigpic p{margin:8px 0 0}
 
 /* Today: movable widgets */
 .zone{min-width:0;display:flex;flex-direction:column}
-.zone>.w>.card{margin-bottom:16px}
 .w.arr{border:1.5px dashed var(--line,#334);border-radius:18px;padding:6px;margin-bottom:12px;background:rgba(127,127,127,.04)}
-.w.arr>.card{margin-bottom:0}
+.w.arr>.card{margin:0}
 .w.arr.dragging{opacity:.45}
 .w.dropto,.dropend.dropto{outline:2px solid var(--accent);outline-offset:2px}
-.wbar{display:flex;align-items:center;gap:6px;padding:2px 4px 8px;font-size:13px}
+.wbar{display:flex;align-items:center;gap:6px;padding:8px 6px;font-size:14px}
 .wbar .grip{cursor:grab;font-size:18px;line-height:1;user-select:none;opacity:.7}
 .wbar button{border:1px solid var(--line,#334);background:transparent;color:inherit;border-radius:8px;min-width:32px;height:30px;cursor:pointer;font-size:15px}
 .wbar button:disabled{opacity:.3;cursor:default}
 .dropend{border:1.5px dashed var(--line,#334);border-radius:14px;padding:14px;text-align:center;font-size:12px;opacity:.7;margin-bottom:12px}
 .zone[data-zone="top"]:empty{display:none}
+.btn.ghost{background:transparent}.btn.small{padding:5px 10px;font-size:13px}
