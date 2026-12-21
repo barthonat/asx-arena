@@ -488,22 +488,16 @@ function layout(){
   ZONES.forEach(z => LAYOUT0[z].forEach(w => {if(!seen.has(w)){out[z].push(w);seen.add(w)}}));   // new widgets land in their default spot
   return out;
 }
-function widget(w, z, i, L){
-  const [name, fn] = WIDGETS[w], html = UI.arrange ? 'x' : fn();
-  if(!html && !UI.arrange) return '';
-  const zi = ZONES.indexOf(z), bar = UI.arrange ? `<div class="wbar"><span class="grip" title="Drag to move">⠿</span><b>${esc(name)}</b><span class="grow"></span>
-    <button data-fn="wMove" data-arg="${w}:up" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button><button data-fn="wMove" data-arg="${w}:down" ${i === L[z].length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
-    <button data-fn="wMove" data-arg="${w}:left" ${zi === 0 ? 'disabled' : ''} aria-label="Move to the previous column">←</button><button data-fn="wMove" data-arg="${w}:right" ${zi === 3 ? 'disabled' : ''} aria-label="Move to the next column">→</button></div>` : '';
-  return `<div class="w${UI.arrange ? ' arr' : ''}" data-w="${w}" ${UI.arrange ? 'draggable="true"' : ''}>${bar}${UI.arrange ? '' : html}</div>`;
+function widget(w){
+  const [name, fn] = WIDGETS[w], html = fn();
+  if(!html) return '';
+  return `<div class="w" data-w="${w}"><button class="grip" data-grip="${w}" title="Drag to move · arrow keys also work" aria-label="Move ${esc(name)}">⠿</button>${html}</div>`;
 }
 function today(){
-  const L = layout(), zone = z => `<div class="zone" data-zone="${z}">${L[z].map((w, i) => widget(w, z, i, L)).join('')}${UI.arrange ? '<div class="dropend">Drop here</div>' : ''}</div>`;
-  const btn = UI.arrange
-    ? '<div class="row" style="justify-content:flex-end;gap:8px;margin:8px 0"><span class="tiny muted grow">Drag a box by ⠿ or use the arrows. ← → move it between the full-width row and the three columns. Saved on this device.</span><button class="btn" data-fn="resetLayout">Reset</button><button class="btn" data-fn="arrange">Done</button></div>'
-    : '<div class="row" style="justify-content:flex-end;margin:4px 0 -6px"><button class="btn ghost small" data-fn="arrange">⠿ Rearrange</button></div>';
-  $('#app').innerHTML = `${modeNote()}${btn}${zone('top')}
-   <div class="cols three">${zone('c1')}${zone('c2')}${zone('c3')}</div>${foot()}`;
-  if(UI.arrange) return;
+  const L = layout(), zone = z => `<div class="zone" data-zone="${z}">${L[z].map(w => widget(w)).join('')}</div>`;
+  $('#app').innerHTML = `${modeNote()}${zone('top')}
+   <div class="cols three">${zone('c1')}${zone('c2')}${zone('c3')}</div>
+   ${store.get('layout', null) ? '<p class="tiny muted" style="text-align:center;margin:4px 0 0">Your own layout · <button class="linkbtn" data-fn="resetLayout">Reset to the original</button></p>' : ''}${foot()}`;
   fillMine().catch(() => {});fillAll().catch(() => {});fillTodayNews().catch(() => {});
 }
 function saveLayout(L){store.set('layout', L);route(true)}
@@ -514,20 +508,62 @@ function moveWidget(w, dir){
   else if(dir === 'left' || dir === 'right'){
     const nz = ZONES[ZONES.indexOf(z) + (dir === 'left' ? -1 : 1)];if(!nz) return;
     a.splice(i, 1);L[nz].splice(Math.min(i, L[nz].length), 0, w);
+  }else return;
+  saveLayout(L);
+  setTimeout(() => document.querySelector(`[data-grip="${w}"]`)?.focus(), 50);
+}
+/* drag by the ⠿ handle: pointer events, so it works with a mouse, a trackpad and touch */
+let DRAG = null;
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest && e.target.closest('[data-grip]');if(!g || e.button > 0) return;
+  e.preventDefault();
+  const el = g.closest('.w'), r = el.getBoundingClientRect();
+  const ph = document.createElement('div');ph.className = 'ph';ph.style.height = Math.min(r.height, 160) + 'px';
+  const ghost = el.cloneNode(true);ghost.classList.add('ghost');ghost.style.width = r.width + 'px';ghost.style.height = Math.min(r.height, 220) + 'px';
+  document.body.appendChild(ghost);
+  DRAG = {w: g.dataset.grip, el, ph, ghost, dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, moved: false};
+  try{g.setPointerCapture(e.pointerId)}catch(_){}
+  ghost.style.transform = `translate(${r.left}px,${r.top}px)`;
+});
+function dragTarget(x, y){
+  const D = DRAG;D.ghost.style.display = 'none';
+  const under = document.elementFromPoint(x, y);D.ghost.style.display = '';
+  if(!under) return;
+  const w = under.closest('.w'), z = under.closest('.zone');
+  if(w && w !== D.el){const r = w.getBoundingClientRect();w.parentNode.insertBefore(D.ph, y < r.top + r.height / 2 ? w : w.nextSibling)}
+  else if(z && !w){
+    const kids = [...z.querySelectorAll(':scope > .w')].filter(k => k !== D.el);
+    const after = kids.find(k => y < k.getBoundingClientRect().top + k.getBoundingClientRect().height / 2);
+    z.insertBefore(D.ph, after || null);
   }
+}
+document.addEventListener('pointermove', e => {
+  const D = DRAG;if(!D) return;
+  if(!D.moved){if(Math.hypot(e.clientX - D.x0, e.clientY - D.y0) < 4) return;
+    D.moved = true;document.body.classList.add('dnd');D.el.classList.add('dragging');D.el.parentNode.insertBefore(D.ph, D.el)}
+  D.ghost.style.transform = `translate(${e.clientX - D.dx}px,${e.clientY - D.dy}px)`;
+  dragTarget(e.clientX, e.clientY);
+  if(e.clientY < 60) window.scrollBy(0, -14);else if(e.clientY > innerHeight - 60) window.scrollBy(0, 14);
+});
+function endDrag(drop){
+  const D = DRAG;if(!D) return;DRAG = null;
+  D.ghost.remove();document.body.classList.remove('dnd');D.el.classList.remove('dragging');
+  if(!drop || !D.moved || !D.ph.parentNode){D.ph.remove();return}
+  const z = D.ph.closest('.zone').dataset.zone;
+  const idx = [...D.ph.parentNode.children].filter(k => k.classList.contains('w') && k !== D.el || k === D.ph).indexOf(D.ph);
+  D.ph.remove();
+  const L = layout();ZONES.forEach(k => {L[k] = L[k].filter(x => x !== D.w)});
+  // index among visible widgets -> index in the saved list (hidden widgets keep their places)
+  const vis = L[z].filter(x => document.querySelector(`.w[data-w="${x}"]`));
+  const before = vis[idx];L[z].splice(before ? L[z].indexOf(before) : L[z].length, 0, D.w);
   saveLayout(L);
 }
-let DRAG = null;
-document.addEventListener('dragstart', e => {const w = e.target.closest && e.target.closest('.w.arr');if(!w) return;DRAG = w.dataset.w;w.classList.add('dragging');try{e.dataTransfer.setData('text/plain', DRAG);e.dataTransfer.effectAllowed = 'move'}catch(_){}});
-document.addEventListener('dragend', e => {DRAG = null;document.querySelectorAll('.dragging,.dropto').forEach(x => x.classList.remove('dragging', 'dropto'))});
-document.addEventListener('dragover', e => {if(!DRAG) return;const t = e.target.closest('.w.arr, .dropend');if(!t) return;e.preventDefault();
-  document.querySelectorAll('.dropto').forEach(x => x.classList.remove('dropto'));t.classList.add('dropto')});
-document.addEventListener('drop', e => {
-  if(!DRAG) return;const t = e.target.closest('.w.arr, .dropend');if(!t) return;e.preventDefault();
-  const L = layout(), w = DRAG, to = t.closest('.zone').dataset.zone;
-  ZONES.forEach(z => {L[z] = L[z].filter(x => x !== w)});
-  const before = t.classList.contains('w') ? t.dataset.w : null, i = before ? L[to].indexOf(before) : L[to].length;
-  L[to].splice(i < 0 ? L[to].length : i, 0, w);DRAG = null;saveLayout(L);
+document.addEventListener('pointerup', () => endDrag(true));
+document.addEventListener('pointercancel', () => endDrag(false));
+document.addEventListener('keydown', e => {
+  const g = e.target.closest && e.target.closest('[data-grip]');if(!g) return;
+  const d = {ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right'}[e.key];if(!d) return;
+  e.preventDefault();moveWidget(g.dataset.grip, d);
 });
 
 /* ================= COMPARE ================= */
@@ -897,8 +933,6 @@ function ics(){
 
 /* ---------- events (no inline handlers: CSP) ---------- */
 const FN = {
-  arrange: () => {UI.arrange = !UI.arrange;route(true)},
-  wMove: a => {const [w, d] = String(a).split(':');moveWidget(w, d)},
   resetLayout: () => {store.set('layout', null);route(true)},
   setRisk: a => {UI.risk = a;store.set('risk', a);route(true)},
   toggleMode: () => {switchMode().catch(() => {})},
