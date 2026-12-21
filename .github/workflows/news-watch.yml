@@ -5,6 +5,9 @@ on:
     # Hourly starters between about 9:50am and 4pm Sydney (summer and winter).
     # Each run loops until 1pm or 4:05pm Sydney; if one dies, the next hour restarts it.
     - cron: "50 22,23 * * 0-4"
+    # backups: GitHub often starts schedules late or skips them; extra starts just queue behind a running watcher
+    - cron: "5,20,35 23 * * 0-4"
+    - cron: "20 0-5 * * 1-5"
     - cron: "50 0-5 * * 1-5"
     # About 8:30am Sydney on weekdays: refresh market tiles with last night's US closes
     - cron: "30 21 * * 0-4"
