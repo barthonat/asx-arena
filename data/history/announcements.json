@@ -5925,6 +5925,17 @@
  ],
  "MND.AX": [
   {
+   "id": "2924-03177071-6A1361489",
+   "date": "2026-12-20",
+   "time": "2026-12-20T23:58:51.000Z",
+   "headline": "Application for quotation of securities - MND",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mnd"
+  },
+  {
    "id": "2924-03175072-6A1360701",
    "date": "2026-12-15",
    "time": "2026-12-15T21:18:36.000Z",
