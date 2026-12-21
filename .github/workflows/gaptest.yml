@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   gaptest:
@@ -18,12 +18,4 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m arena.gaptest
-      - name: Save results to the gaptest-results branch
-        run: |
-          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
-          mv gaptest.json /tmp/gaptest.json
-          git checkout --orphan gaptest-results
-          git rm -rq --cached . ; git clean -fdq -e .github
-          cp /tmp/gaptest.json gaptest.json
-          git add gaptest.json && git commit -qm "Price-jumped rule test results"
-          git push -f origin gaptest-results
+      - run: cat gaptest.json | python -c "import json,sys;d=json.load(sys.stdin);print('RESULT',json.dumps(d))"
