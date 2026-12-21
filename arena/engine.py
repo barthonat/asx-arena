@@ -64,6 +64,7 @@ class Arena:
         self.fast = fast
         self._cache = {}
         self._rate = {}
+        self.gap_skip = dict(config.GAP_SKIP)
 
     # ------------------------------------------------------------------
     def P(self, s):
@@ -146,6 +147,17 @@ class Arena:
                     if p["id"] == pos.get("prediction_id") and p["status"] == "open":
                         p["exit_reason"] = o["reason_type"]
             else:
+                cap = self.gap_skip.get(s["role"])
+                prev = float(F.C[i - 1, j]) if i > 0 and not np.isnan(F.C[i - 1, j]) else None
+                if cap is not None and prev and op > prev * (1 + cap):
+                    s.setdefault("recheck", {})[t] = o["target_value"]
+                    s["gap_skips"] = s.get("gap_skips", 0) + 1
+                    if not self.fast:
+                        s["skipped"].append({"date": dstr, "ticker": t, "side": "buy", "gap": round(op / prev - 1, 4),
+                                             "open": round(op, 4), "prev_close": round(prev, 4),
+                                             "why": f"Opened at ${op:.2f}, {op / prev - 1:.0%} above the ${prev:.2f} close it was planned on. "
+                                                    f"The price-jumped rule skips buys that open more than {cap:.0%} higher; it re-checks the stock tonight."})
+                    continue
                 fill = op * (1 + config.SLIPPAGE)
                 budget = min(o["target_value"], s["cash"] - config.BROKERAGE)
                 shares = int(budget // fill) if budget > 0 else 0
@@ -339,6 +351,35 @@ class Arena:
                 s["reviews"].append({"date": dstr, "regime": regime, "reviewed": n_uni, "qualifying": n_elig,
                                      "top": [{"code": md.code(F.tickers[j]), "score": round(sc.score_of(j), 3)} for j in ranked[:10]]})
                 s["reviews"] = s["reviews"][-150:]
+
+        # 3. re-check buys skipped this morning by the price-jumped rule
+        rc = s.pop("recheck", None) or {}
+        if rc:
+            if sc is None:
+                sc = self.scores(role, i, prof.universe_top, P)
+            planned = {o["ticker"] for o in orders} | {o["ticker"] for o in s["pending"]}
+            for t, size in rc.items():
+                j = F.col.get(t)
+                if t in s["positions"] or t in planned or j is None or not sc.is_eligible(j):
+                    if not fast:
+                        s["skipped"].append({"date": dstr, "ticker": t, "side": "buy",
+                                             "why": "Re-checked after the price jump: no longer passes every check, so the buy is dropped."})
+                    continue
+                n_buys = sum(1 for o in orders + s["pending"] if o["side"] == "buy")
+                n_sells = sum(1 for o in orders + s["pending"] if o["side"] == "sell")
+                spare = s["cash"] - sum(o["target_value"] for o in orders + s["pending"] if o["side"] == "buy")
+                size = min(size, spare - config.BROKERAGE)
+                if len(s["positions"]) - n_sells + n_buys >= prof.max_positions or size < config.MIN_FIRST_PARCEL:
+                    continue
+                o = {"side": "buy", "ticker": t, "decided_on": dstr, "reason_type": "entry",
+                     "target_value": round(size, 2), "score": sc.score_of(j), "regime": regime,
+                     "event_low": sc.facts(j).get("event_low"), "summary": ""}
+                if not fast:
+                    o["summary"] = ("Re-checked after this morning's price jump and it still passes every "
+                                    f"{config.ROLES[role]['name']} check, so the buy is planned again at the new price.")
+                    o["checks"] = sc.checks_of(j)
+                    o["links"] = links_for(md, t, day)
+                orders.append(o)
 
         s["pending"].extend(orders)
         if not fast:
