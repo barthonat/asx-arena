@@ -725,7 +725,7 @@ class Watch:
                 if f["side"] == "buy":
                     eq += f["shares"] * last - f["total"]
                     f["now_value"] = round(f["shares"] * last, 2)
-                    f["gain"] = round(f["shares"] * last - f["total"], 2)
+                    f["gain"] = round(f["shares"] * last - config.BROKERAGE - f["total"], 2)   # after $2 to buy and $2 to sell
                 else:
                     eq += f["total"]
                     sold.add(t)

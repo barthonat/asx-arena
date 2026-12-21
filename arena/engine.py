@@ -404,7 +404,10 @@ class Arena:
             holdings.append({
                 "ticker": t, "code": md.code(t), "name": md.name(t), "sector": md.sectors.get(t, ""),
                 "shares": p["shares"], "avg_price": p["avg_price"], "last": round(c, 4),
-                "value": round(p["shares"] * c, 2), "pnl_pct": round(c / p["avg_price"] - 1, 4),
+                "value": round(p["shares"] * c, 2),
+                # gain if sold at this price: after the $2 paid to buy (in cost) and the $2 it would cost to sell
+                "pnl": round(p["shares"] * c - config.BROKERAGE - p["cost"], 2),
+                "pnl_pct": round((p["shares"] * c - config.BROKERAGE) / p["cost"] - 1, 4), "cost": round(p["cost"], 2),
                 "entry_date": p["entry_date"], "stop": p.get("stop"), "thesis": p.get("thesis", ""),
                 "checks": sc.checks_of(j) if j is not None else [],
                 "still_qualifies": sc.is_eligible(j) if j is not None and j in sc.pos else None,
