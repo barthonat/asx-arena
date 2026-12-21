@@ -8067,6 +8067,17 @@
  ],
  "RGN.AX": [
   {
+   "id": "2924-03177088-2A1718105",
+   "date": "2026-12-21",
+   "time": "2026-12-21T00:41:57.000Z",
+   "headline": "Application for quotation of securities - RGN",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rgn"
+  },
+  {
    "id": "2924-03174942-2A1717082",
    "date": "2026-12-15",
    "time": "2026-12-15T05:30:08.000Z",
