@@ -9376,6 +9376,17 @@
  ],
  "SPK.AX": [
   {
+   "id": "2924-03177148-2A1718129",
+   "date": "2026-12-21",
+   "time": "2026-12-21T03:02:32.000Z",
+   "headline": "Ongoing Disclosure Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/spk"
+  },
+  {
    "id": "2924-03177082-2A1718101",
    "date": "2026-12-21",
    "time": "2026-12-21T00:19:51.000Z",
