@@ -947,6 +947,28 @@
  ],
  "BXB.AX": [
   {
+   "id": "2924-03178035-2A1718560",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:43:00.000Z",
+   "headline": "Notification of cessation of securities - BXB",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bxb"
+  },
+  {
+   "id": "2924-03177998-2A1718527",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:25:10.000Z",
+   "headline": "Update - Notification of buy-back - BXB",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bxb"
+  },
+  {
    "id": "2924-03177696-2A1718407",
    "date": "2026-12-22",
    "time": "2026-12-22T00:27:46.000Z",
@@ -1219,6 +1241,19 @@
     "PERIODIC REPORTS"
    ],
    "url": "https://www.marketindex.com.au/asx/coh"
+  }
+ ],
+ "COL.AX": [
+  {
+   "id": "2924-03178021-3A709665",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:32:10.000Z",
+   "headline": "1H27 Supermarkets Trading and Guidance Update",
+   "price_sensitive": true,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/col"
   }
  ],
  "CSC.AX": [
@@ -1999,6 +2034,17 @@
  ],
  "IAG.AX": [
   {
+   "id": "2924-03177981-2A1718523",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:21:50.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/iag"
+  },
+  {
    "id": "2924-03174861-2A1717043",
    "date": "2026-12-15",
    "time": "2026-12-15T02:26:12.000Z",
@@ -2239,6 +2285,17 @@
   }
  ],
  "LSF.AX": [
+  {
+   "id": "2924-03178004-3A709660",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:26:00.000Z",
+   "headline": "Net Tangible Asset Backing",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/lsf"
+  },
   {
    "id": "2924-03177467-3A709547",
    "date": "2026-12-21",
@@ -3186,6 +3243,17 @@
  ],
  "PDN.AX": [
   {
+   "id": "2924-03177987-6A1361904",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:23:05.000Z",
+   "headline": "Becoming a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pdn"
+  },
+  {
    "id": "2924-03177465-6A1361690",
    "date": "2026-12-21",
    "time": "2026-12-21T21:21:31.000Z",
@@ -3338,6 +3406,17 @@
   }
  ],
  "PPT.AX": [
+  {
+   "id": "2924-03178024-2A1718555",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:35:40.000Z",
+   "headline": "Court proceedings re Scheme Implementation Deed with KKR",
+   "price_sensitive": true,
+   "types": [
+    "Takeover Announcements/Scheme Announcements"
+   ],
+   "url": "https://www.marketindex.com.au/asx/ppt"
+  },
   {
    "id": "2924-03175489-2A1717345",
    "date": "2026-12-16",
@@ -3542,6 +3621,17 @@
  ],
  "RSG.AX": [
   {
+   "id": "2924-03177993-6A1361910",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:24:40.000Z",
+   "headline": "Ceasing to be a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rsg"
+  },
+  {
    "id": "2924-03177868-6A1361830",
    "date": "2026-12-22",
    "time": "2026-12-22T06:32:48.000Z",
@@ -3646,6 +3736,17 @@
   }
  ],
  "SCG.AX": [
+  {
+   "id": "2924-03178033-2A1718559",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:41:50.000Z",
+   "headline": "Notification of cessation of securities - SCG",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/scg"
+  },
   {
    "id": "2924-03177098-2A1718111",
    "date": "2026-12-21",
@@ -4014,6 +4115,28 @@
   }
  ],
  "SPK.AX": [
+  {
+   "id": "2924-03177954-2A1718529",
+   "date": "2026-12-22",
+   "time": "2026-12-22T20:30:30.000Z",
+   "headline": "Ongoing Disclosure Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/spk"
+  },
+  {
+   "id": "2924-03177953-2A1718528",
+   "date": "2026-12-22",
+   "time": "2026-12-22T20:30:05.000Z",
+   "headline": "Ongoing Disclosure Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/spk"
+  },
   {
    "id": "2924-03177148-2A1718129",
    "date": "2026-12-21",
@@ -4401,6 +4524,17 @@
   }
  ],
  "VNT.AX": [
+  {
+   "id": "2924-03177964-2A1718536",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:17:20.000Z",
+   "headline": "Ventia secures BlueScope maintenance contract extension",
+   "price_sensitive": true,
+   "types": [
+    "PROGRESS REPORT"
+   ],
+   "url": "https://www.marketindex.com.au/asx/vnt"
+  },
   {
    "id": "2924-03177935-2A1718513",
    "date": "2026-12-22",
