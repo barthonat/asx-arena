@@ -2512,6 +2512,17 @@
  ],
  "CHC.AX": [
   {
+   "id": "2924-03177792-2A1718463",
+   "date": "2026-12-22",
+   "time": "2026-12-22T04:59:42.000Z",
+   "headline": "Ceasing to be a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/chc"
+  },
+  {
    "id": "2924-03172217-2A1715920",
    "date": "2026-12-08",
    "time": "2026-12-08T01:12:55.000Z",
