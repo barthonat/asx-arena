@@ -799,6 +799,15 @@ async function planView(mid, code, side){
   for(const mm of S.models){if(mm.id === mid) continue;try{const dd = await model(mm.id);if((dd.tracking?.pending_orders || []).some(x => x.code === code && x.side === o.side)) others.push(mm)}catch(e){}}
   const row = (k, v, note) => `<div class="kv"><span>${k}</span><b>${v}</b>${note ? `<span class="tiny muted">${note}</span>` : ''}</div>`;
   const pnl = !buy && o.avg_price && px ? px / o.avg_price - 1 : null;
+  const cost = !buy ? (o.cost != null ? o.cost : h && h.cost != null ? h.cost : (o.avg_price && sh ? o.avg_price * sh + fee : null)) : null;
+  const sf = !buy ? fillFor(mid, code, 'sell') : null, sold = sf && !sf.skipped;
+  const back = sold ? sf.total : total, net = cost != null && back != null ? back - cost : null;
+  const plCard = !buy && net != null ? `<div class="card"><h3>${sold ? 'Result of the sale' : 'Expected result of the sale'}</h3>
+     <div style="font-size:28px;font-weight:700;margin:2px 0 4px" class="${cls(net)}">${net >= 0 ? 'Gain' : 'Loss'} ${money(Math.abs(net))} <span style="font-size:18px">(${pct(net / cost)})</span></div>
+     ${row('Paid to buy', money(cost), `${sh} × ${price(o.avg_price || (h && h.avg_price))}${o.entry_date || (h && h.entry_date) ? ' on ' + fd(o.entry_date || h.entry_date) : ''}, including $2 brokerage`)}
+     ${row(sold ? 'Cash back' : 'Estimated cash back', money(back), sold ? `${sf.shares} × ${price(sf.fill_price)} at today’s open, after $2 brokerage` : `${sh} × ${price(px)} last close, less 0.2% slippage and $2 brokerage`)}
+     ${row('Net', `<span class="${cls(net)}">${net >= 0 ? '+' : '−'}${money(Math.abs(net))}</span>`, 'after brokerage both ways')}
+     <p class="tiny muted" style="margin:8px 0 0">${sold ? 'From delayed prices; tonight’s check confirms it with the official opening price.' : 'An estimate: the real figure depends on the opening price. If it opens higher, the loss shrinks (or the gain grows), and the reverse.'}</p></div>` : '';
   $('#app').innerHTML = `<a class="back" href="#/">‹ Today</a>
    <div class="pagehead"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip ${o.side}">${buy ? 'Buy' : 'Sell'}</span>${chip.when(c)}${FRESH() ? '<span class="chip live">Fresh start</span>' : ''}</div>
      <h2 style="margin-top:8px">${buy ? 'Buy' : 'Sell'} ${esc(o.name)} <span class="muted">(${esc(o.code)})</span></h2>
@@ -810,7 +819,7 @@ async function planView(mid, code, side){
      ${row(buy ? 'Total paid' : 'Cash back', money(f.total), 'including $2 brokerage')}
      ${buy && f.gain != null ? row('Worth now', money(f.now_value), `${price(f.last)} at ${esc(f.last_at)}. If sold at that price: ${pct(f.gain / f.total)} (${money(f.gain)}) after $2 to buy and $2 to sell`) : ''}
      <p class="tiny muted" style="margin:8px 0 0">Read from 20-minute-delayed prices at ${esc(f.seen_at)}. After the close, the evening check looks up the official opening price and adds the trade to the portfolio. That price is usually the same, or a cent or two off.</p></div>` : ''})()}
-   <div class="card"><h3>The order</h3>
+   ${plCard}<div class="card"><h3>The order</h3>
      ${buy ? row('Parcel size', o.amount != null ? 'about ' + money(o.amount) : '–', `${share != null ? upct(share, 1) + ' of the portfolio' : ''}`) : row('Parcel size', sh != null ? `all ${sh} shares` : '–', 'sells the whole holding')}
      ${row(buy ? 'Shares (estimate)' : 'Shares', sh != null ? (buy ? '~' : '') + sh : '–', buy ? 'parcel ÷ last close; the real number depends on the opening price' : '')}
      ${row('Last close', px ? price(px) : '–', o.decided_on ? fd(o.decided_on) : '')}
