@@ -59,6 +59,8 @@ def apply(states, today=None):
     for mid, s in states.items():
         p, v = for_model(store, mid)
         if s.get("params_version", "default") != v or s.get("params") != p:
+            for o in s.get("pending", []):          # orders planned under the old rules get re-checked before the open
+                o.setdefault("rules", s.get("params_version", "default"))
             s.setdefault("rules_log", []).append({"date": today, "from": s.get("params_version", "default"), "to": v,
                                                   "params": signals.params_for(s["role"], p)})
             s["params"], s["params_version"] = p, v

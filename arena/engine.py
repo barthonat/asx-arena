@@ -393,13 +393,12 @@ class Arena:
         """Rules changed after these orders were planned: check them again under the current rules
         before they reach the open. Orders the new rules wouldn't make are cancelled and noted."""
         v = s.get("params_version", "default")
-        changed = [r["date"] for r in s.get("rules_log", [])]
         keep, F = [], self.F
         P, role = self.P(s), s["role"]
         prof = config.profile_by_id(s["profile"])
         sc = None
         for o in s["pending"]:
-            stale = o.get("rules", v) != v if "rules" in o else any(d >= o["decided_on"] for d in changed)
+            stale = o.get("rules") != v          # unstamped orders predate stamping: check them too
             j = F.col.get(o["ticker"])
             if not stale or j is None or np.isnan(F.C[i, j]):
                 keep.append(o)
