@@ -11979,6 +11979,17 @@
  ],
  "ZIP.AX": [
   {
+   "id": "2924-03177769-2A1718451",
+   "date": "2026-12-22",
+   "time": "2026-12-22T03:58:27.000Z",
+   "headline": "Ceasing to be a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/zip"
+  },
+  {
    "id": "2924-03176158-2A1717636",
    "date": "2026-12-17",
    "time": "2026-12-17T21:22:41.000Z",
