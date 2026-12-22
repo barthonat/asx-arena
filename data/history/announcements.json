@@ -4074,6 +4074,17 @@
  ],
  "EBO.AX": [
   {
+   "id": "2924-03178180-2A1718632",
+   "date": "2026-12-22",
+   "time": "2026-12-22T23:23:56.000Z",
+   "headline": "NZX Performance Rights Update",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/ebo"
+  },
+  {
    "id": "2924-03178171-2A1718629",
    "date": "2026-12-22",
    "time": "2026-12-22T23:14:36.000Z",
