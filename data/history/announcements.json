@@ -2495,6 +2495,17 @@
  ],
  "CDA.AX": [
   {
+   "id": "2924-03178157-2A1718616",
+   "date": "2026-12-22",
+   "time": "2026-12-22T23:02:11.000Z",
+   "headline": "Acquisition Announcement",
+   "price_sensitive": true,
+   "types": [
+    "ASSET ACQUISITION & DISPOSAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cda"
+  },
+  {
    "id": "2924-03168418-2A1713685",
    "date": "2026-11-29",
    "time": "2026-11-29T22:40:03.000Z",
@@ -4062,6 +4073,17 @@
   }
  ],
  "EBO.AX": [
+  {
+   "id": "2924-03178171-2A1718629",
+   "date": "2026-12-22",
+   "time": "2026-12-22T23:14:36.000Z",
+   "headline": "Notification of cessation of securities - EBO",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/ebo"
+  },
   {
    "id": "2924-03175772-2A1717458",
    "date": "2026-12-16",
@@ -8338,6 +8360,50 @@
  ],
  "PME.AX": [
   {
+   "id": "2924-03178057-3A709679",
+   "date": "2026-12-22",
+   "time": "2026-12-22T22:02:25.000Z",
+   "headline": "PME Cleansing Notice - Sam Hupert",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pme"
+  },
+  {
+   "id": "2924-03178054-3A709678",
+   "date": "2026-12-22",
+   "time": "2026-12-22T22:00:55.000Z",
+   "headline": "PME Cleansing Notice - Anthony Hall",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pme"
+  },
+  {
+   "id": "2924-03178050-3A709676",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:56:30.000Z",
+   "headline": "Change of Director's Interest Notice - Sam Hupert",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pme"
+  },
+  {
+   "id": "2924-03178048-3A709675",
+   "date": "2026-12-22",
+   "time": "2026-12-22T21:54:00.000Z",
+   "headline": "Change of Director's Interest Notice - Anthony Hall",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pme"
+  },
+  {
    "id": "2924-03176808-3A709412",
    "date": "2026-12-20",
    "time": "2026-12-20T21:31:56.000Z",
@@ -11956,6 +12022,17 @@
   }
  ],
  "WDS.AX": [
+  {
+   "id": "2924-03178158-6A1361955",
+   "date": "2026-12-22",
+   "time": "2026-12-22T23:02:30.000Z",
+   "headline": "Scarborough achieves first cargo",
+   "price_sensitive": true,
+   "types": [
+    "PROGRESS REPORT"
+   ],
+   "url": "https://www.marketindex.com.au/asx/wds"
+  },
   {
    "id": "2924-03168592-6A1357911",
    "date": "2026-11-30",
