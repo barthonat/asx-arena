@@ -29,7 +29,7 @@ DEFAULTS = {
     "trend": {"mom_top": 0.70, "near_high": 0.15, "exit_ma": 200},
     "quality": {"roe_min": 0.12, "de_max": 1.5, "conv_min": 0.8, "pe_rel_max": 1.10, "pe_exit": 1.5,
                 "yield_max": 0.15, "pe_min": 3.0, "fall_max": 0.5},
-    "earnings": {"jump": 0.04, "vol_mult": 2.5, "window": 60},
+    "earnings": {"jump": 0.04, "vol_mult": 2.5, "window": 60, "confirm_days": 0, "low_buffer": 0.0},
     "positioning": {"short_max": 5.0, "short_rise": 0.5, "crowded": 8.0, "jump_exit": 1.5},
 }
 
@@ -272,6 +272,13 @@ def _earnings(F, i, idx, P):
         drift = F.C[i, idx] / F.C[prev, idx] - F.B[i] / F.B[prev]
         ev_low = F.L[lpi, idx]
         held = F.C[i, idx] >= ev_low
+    conf = int(P.get("confirm_days", 0) or 0)
+    if conf > 0:
+        # wait for proof: the jump must be at least `conf` days old and every close since must have held above the low
+        recent = recent & ((i - lpi) >= conf)
+        for k in np.where(recent)[0]:
+            held[k] = bool(np.nanmin(F.C[lpi[k]:i + 1, idx[k]]) >= ev_low[k])
+    with np.errstate(invalid="ignore", divide="ignore"):
         no_bad = np.isnan(ln) | (ln < lp)
         checks = np.vstack([recent, np.where(recent, held, 0), np.where(recent, np.nan_to_num(drift) > 0, 0),
                             np.where(recent, no_bad, 0), np.full(len(idx), NA)]).T.astype(float)
@@ -293,7 +300,7 @@ def _earnings_desc(F, i, j, P, ex):
     return [
         (f"News-driven jump in the last {P['window']} trading days",
          f"{ev_day.date()}: {_pct(F.ex1[lp, j])} vs market on {F.vol_ratio[lp, j]:.1f}x normal volume", "event"),
-        ("Gain held above the news-day low", f"${F.C[i, j]:.2f} vs low ${ex['ev_low'][k]:.2f}", "held"),
+        ("Gain held above the news-day low" + (f" for {P['confirm_days']}+ days" if P.get("confirm_days") else ""), f"${F.C[i, j]:.2f} vs low ${ex['ev_low'][k]:.2f}", "held"),
         ("Still beating the market since the news", _pct(ex["drift"][k]), "drift"),
         ("No later sharp drop on heavy volume", "none" if (np.isnan(ln) or ln < ex["lpraw"][k]) else f"drop on {F.dates[int(ln)].date()}", "no_bad"),
         ("Matching ASX announcement", anns[0]["headline"][:90] if anns else "none found in saved announcements", "announcement"),
@@ -397,8 +404,10 @@ def thesis_break(role, F: Features, i, j, pos, P):
             return f"Valuation stretched: P/E {pe:.1f} is more than {P['pe_exit']:.1f}x the sector median {med:.1f}."
     elif role == "earnings":
         low = pos.get("event_low")
-        if low and c < low:
-            return f"News move reversed: price ${c:.2f} fell below the news-day low ${low:.2f}."
+        buf = P.get("low_buffer", 0) or 0
+        if low and c < low * (1 - buf):
+            return (f"News move reversed: price ${c:.2f} fell below the news-day low ${low:.2f}"
+                    + (f" by more than {buf:.0%}." if buf else "."))
         _, ln = F.events(P["jump"], P["vol_mult"])
         if not np.isnan(ln[i, j]) and int(ln[i, j]) == i:
             return f"Sharp drop on heavy volume today ({F.ex1[i, j] * 100:.1f}% vs market): the news story has changed."
