@@ -35,7 +35,7 @@ log = logging.getLogger("arena.train")
 COMMON_GRID = {"stop_mult": [0.75, 1.0, 1.5], "review_mult": [1, 2]}
 ROLE_GRID = {
     "trend": {"mom_top": [0.70, 0.80], "near_high": [0.15, 0.25]},
-    "earnings": {"jump": [0.04, 0.06], "window": [40, 60]},
+    "earnings": {"jump": [0.04, 0.06], "window": [40, 60], "confirm_days": [0, 2, 3], "low_buffer": [0.0, 0.05]},
     "positioning": {"short_max": [3.0, 5.0], "short_rise": [0.25, 0.5]},
     "quality": {"pe_rel_max": [1.0, 1.1]},
 }

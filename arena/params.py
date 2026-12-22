@@ -28,6 +28,8 @@ LABELS = {
     "jump": "Minimum jump vs market on news day",
     "vol_mult": "Minimum volume vs normal on news day",
     "window": "Trading days a news move stays valid",
+    "confirm_days": "Days a news jump must hold before buying (wait for proof)",
+    "low_buffer": "Sell only if price falls this far below the news-day low",
     "short_max": "Maximum short interest (%)",
     "short_rise": "Maximum 2-week rise in short interest (points)",
     "crowded": "Sell above this short interest (%)",

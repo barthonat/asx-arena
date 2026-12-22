@@ -10,6 +10,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: write
 
 concurrency:
   group: arena
@@ -42,3 +43,8 @@ jobs:
         with:
           path: site
       - uses: actions/deploy-pages@v4
+      - name: Retry the website upload if GitHub Pages hiccuped
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publish.yml --ref main -R ${{ github.repository }}

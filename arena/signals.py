@@ -29,7 +29,7 @@ DEFAULTS = {
     "trend": {"mom_top": 0.70, "near_high": 0.15, "exit_ma": 200},
     "quality": {"roe_min": 0.12, "de_max": 1.5, "conv_min": 0.8, "pe_rel_max": 1.10, "pe_exit": 1.5,
                 "yield_max": 0.15, "pe_min": 3.0, "fall_max": 0.5},
-    "earnings": {"jump": 0.04, "vol_mult": 2.5, "window": 60, "confirm_days": 0, "low_buffer": 0.0},
+    "earnings": {"jump": 0.04, "vol_mult": 2.5, "window": 60, "confirm_days": 2, "low_buffer": 0.05},
     "positioning": {"short_max": 5.0, "short_rise": 0.5, "crowded": 8.0, "jump_exit": 1.5},
 }
 

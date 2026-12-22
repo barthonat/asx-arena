@@ -5,11 +5,13 @@
     "stop_mult": 1.5,
     "review_mult": 2,
     "jump": 0.04,
-    "window": 40
+    "window": 40,
+    "confirm_days": 2,
+    "low_buffer": 0.05
    },
-   "version": "2026-12-19",
-   "adopted_on": "2026-12-19",
-   "reason": "Recommended change: 'stop_mult=1.5, review_mult=2, window=40' beat the current rules by 0.72 on the risk-adjusted score over the last 3 years, and re-tuning has helped this model on unseen years."
+   "version": "2026-12-22",
+   "adopted_on": "2026-12-22",
+   "reason": "Manual change after a history test (2018-2026): waiting 2 days for a news jump to hold, and selling only if the price falls more than 5% below the news-day low, improved return, win rate and worst fall for Careful, Middle and Bold. The monthly trainer now also tests these settings (0/2/3 days, 0/5%) and can change them."
   },
   "trend-conservative": {
    "params": {
@@ -54,7 +56,25 @@
    "version": "2026-12-19",
    "adopted_on": "2026-12-19",
    "reason": "Recommended change: 'stop_mult=1.5, short_max=3.0, short_rise=0.25' beat the current rules by 0.53 on the risk-adjusted score over the last 3 years, and re-tuning has helped this model on unseen years."
+  },
+  "earnings-conservative": {
+   "params": {
+    "confirm_days": 2,
+    "low_buffer": 0.05
+   },
+   "version": "2026-12-22",
+   "adopted_on": "2026-12-22",
+   "reason": "Manual change after a history test (2018-2026): waiting 2 days for a news jump to hold, and selling only if the price falls more than 5% below the news-day low, improved return, win rate and worst fall for Careful, Middle and Bold. The monthly trainer now also tests these settings (0/2/3 days, 0/5%) and can change them."
+  },
+  "earnings-aggressive": {
+   "params": {
+    "confirm_days": 2,
+    "low_buffer": 0.05
+   },
+   "version": "2026-12-22",
+   "adopted_on": "2026-12-22",
+   "reason": "Manual change after a history test (2018-2026): waiting 2 days for a news jump to hold, and selling only if the price falls more than 5% below the news-day low, improved return, win rate and worst fall for Careful, Middle and Bold. The monthly trainer now also tests these settings (0/2/3 days, 0/5%) and can change them."
   }
  },
- "updated": "2026-12-19"
+ "updated": "2026-12-22"
 }

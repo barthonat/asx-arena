@@ -68,5 +68,50 @@
    "short_rise": 0.25
   },
   "reason": "Recommended change: 'stop_mult=1.5, short_max=3.0, short_rise=0.25' beat the current rules by 0.53 on the risk-adjusted score over the last 3 years, and re-tuning has helped this model on unseen years."
+ },
+ {
+  "date": "2026-12-22",
+  "model": "earnings-conservative",
+  "from": "default",
+  "to": "2026-12-22",
+  "from_params": {},
+  "to_params": {
+   "confirm_days": 2,
+   "low_buffer": 0.05
+  },
+  "reason": "Manual change after a history test (2018-2026): waiting 2 days for a news jump to hold, and selling only if the price falls more than 5% below the news-day low, improved return, win rate and worst fall for Careful, Middle and Bold. The monthly trainer now also tests these settings (0/2/3 days, 0/5%) and can change them."
+ },
+ {
+  "date": "2026-12-22",
+  "model": "earnings-balanced",
+  "from": "2026-12-19",
+  "to": "2026-12-22",
+  "from_params": {
+   "stop_mult": 1.5,
+   "review_mult": 2,
+   "jump": 0.04,
+   "window": 40
+  },
+  "to_params": {
+   "stop_mult": 1.5,
+   "review_mult": 2,
+   "jump": 0.04,
+   "window": 40,
+   "confirm_days": 2,
+   "low_buffer": 0.05
+  },
+  "reason": "Manual change after a history test (2018-2026): waiting 2 days for a news jump to hold, and selling only if the price falls more than 5% below the news-day low, improved return, win rate and worst fall for Careful, Middle and Bold. The monthly trainer now also tests these settings (0/2/3 days, 0/5%) and can change them."
+ },
+ {
+  "date": "2026-12-22",
+  "model": "earnings-aggressive",
+  "from": "default",
+  "to": "2026-12-22",
+  "from_params": {},
+  "to_params": {
+   "confirm_days": 2,
+   "low_buffer": 0.05
+  },
+  "reason": "Manual change after a history test (2018-2026): waiting 2 days for a news jump to hold, and selling only if the price falls more than 5% below the news-day low, improved return, win rate and worst fall for Careful, Middle and Bold. The monthly trainer now also tests these settings (0/2/3 days, 0/5%) and can change them."
  }
 ]
