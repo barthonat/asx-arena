@@ -428,6 +428,15 @@ class Arena:
                 o["rules"] = v
                 keep.append(o)
         s["pending"] = keep
+        # keep the published plan in step: drop cancelled orders from the tracking snapshot
+        tr = s.get("tracking") or {}
+        live = {(o["ticker"], o["side"]) for o in keep}
+        if tr.get("pending_orders"):
+            tr["pending_orders"] = [o for o in tr["pending_orders"]
+                                    if (o.get("ticker") or (o.get("code", "") + ".AX"), o.get("side")) in live]
+        for h in tr.get("holdings", []):
+            if h.get("pending_sell"):
+                h["pending_sell"] = (h["ticker"], "sell") in live
 
     def _sell(self, t, i, kind, why, regime):
         day = self.dates[i]
