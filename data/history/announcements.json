@@ -2104,6 +2104,17 @@
  ],
  "BXB.AX": [
   {
+   "id": "2924-03177696-2A1718407",
+   "date": "2026-12-22",
+   "time": "2026-12-22T00:27:46.000Z",
+   "headline": "Application for quotation of securities - BXB",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bxb"
+  },
+  {
    "id": "2924-03177498-2A1718303",
    "date": "2026-12-21",
    "time": "2026-12-21T21:32:26.000Z",
