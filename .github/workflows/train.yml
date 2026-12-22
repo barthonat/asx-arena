@@ -45,7 +45,7 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Training run $(TZ=Australia/Sydney date +%Y-%m-%d)"
           for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done
-      - name: Republish the dashboard
+      - name: Re-check planned orders under any new rules, then republish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run publish.yml --ref main
+        run: gh workflow run daily.yml --ref main

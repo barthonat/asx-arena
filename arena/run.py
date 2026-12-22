@@ -45,6 +45,14 @@ def save_states(meta, states, bench, state_dir=None):
     (d / "meta.json").write_text(json.dumps(meta, indent=1))
 
 
+def recheck_all(arena, states):
+    for s in states.values():
+        if s.get("pending") and s.get("last_date"):
+            i = int(arena.dates.searchsorted(pd.Timestamp(s["last_date"])))
+            if i < len(arena.dates) and arena.dates[i].date().isoformat() == s["last_date"]:
+                arena.recheck_pending(s, i)
+
+
 def run_fresh(md, arena, live_start):
     """Fresh-start mode: the same 16 models (same rules, same history for their
     decisions) but each starts with $10,000 cash and no shares. On the evening it
@@ -72,6 +80,7 @@ def run_fresh(md, arena, live_start):
     else:
         add_missing_models(states)
         pstore.apply(states, dates[-1].date().isoformat())
+        recheck_all(arena, states)
         last = pd.Timestamp(next(iter(states.values()))["last_date"])
         newer = [i for i, d in enumerate(dates) if d > last]
         if newer:
@@ -157,9 +166,10 @@ def main(argv=None):
         start_i = newer[0] if newer else None
         live_start = meta["live_start"]
 
+    arena = Arena(md, live_start)
     if not first:
         pstore.apply(states, dates[-1].date().isoformat())   # trained rules, logged when they change
-    arena = Arena(md, live_start)
+        recheck_all(arena, states)                           # orders planned under older rules are checked again
     if start_i is not None:
         arena.run(states, bench, start_i, len(dates) - 1)
         if first:

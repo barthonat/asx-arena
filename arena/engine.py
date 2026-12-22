@@ -16,6 +16,8 @@ import numpy as np
 import pandas as pd
 
 from . import config, signals
+import logging
+log = logging.getLogger("arena.engine")
 from .marketdata import MarketData
 
 
@@ -381,9 +383,52 @@ class Arena:
                     o["links"] = links_for(md, t, day)
                 orders.append(o)
 
+        for o in orders:
+            o["rules"] = s.get("params_version", "default")
         s["pending"].extend(orders)
         if not fast:
             self._tracking(s, i, sc, regime, prof, due, every)
+
+    def recheck_pending(self, s, i):
+        """Rules changed after these orders were planned: check them again under the current rules
+        before they reach the open. Orders the new rules wouldn't make are cancelled and noted."""
+        v = s.get("params_version", "default")
+        changed = [r["date"] for r in s.get("rules_log", [])]
+        keep, F = [], self.F
+        P, role = self.P(s), s["role"]
+        prof = config.profile_by_id(s["profile"])
+        sc = None
+        for o in s["pending"]:
+            stale = o.get("rules", v) != v if "rules" in o else any(d >= o["decided_on"] for d in changed)
+            j = F.col.get(o["ticker"])
+            if not stale or j is None or np.isnan(F.C[i, j]):
+                keep.append(o)
+                continue
+            why = None
+            if o["side"] == "sell":
+                pos = s["positions"].get(o["ticker"])
+                if pos and o.get("reason_type") == "thesis" and not signals.thesis_break(role, F, i, j, pos, P):
+                    why = "the news move hasn’t reversed by enough to sell"
+                elif pos and o.get("reason_type") == "stop":
+                    stop = pos["high"] * (1 - min(0.5, prof.trailing_stop * P["stop_mult"]))
+                    if F.C[i, j] >= stop:
+                        why = "the price is still above the new safety sell level"
+                elif o.get("reason_type") == "review":
+                    sc = sc or self.scores(role, i, prof.universe_top, P)
+                    if sc.is_eligible(j):
+                        why = "the stock still passes every check"
+            else:
+                sc = sc or self.scores(role, i, prof.universe_top, P)
+                if not sc.is_eligible(j):
+                    why = "the stock no longer passes every check"
+            if why:
+                s.setdefault("skipped", []).append({"date": o["decided_on"], "ticker": o["ticker"], "side": o["side"], "cancelled": True,
+                    "why": f"Cancelled before the open: the rules changed after this {o['side']} was planned, and under the new rules {why}."})
+                log.info("%s: cancelled %s %s after a rules change", s["id"], o["side"], o["ticker"])
+            else:
+                o["rules"] = v
+                keep.append(o)
+        s["pending"] = keep
 
     def _sell(self, t, i, kind, why, regime):
         day = self.dates[i]
