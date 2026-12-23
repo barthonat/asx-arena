@@ -232,7 +232,7 @@ function bellBtn(){const b = $('#bell');if(b) b.innerHTML = icon.bell}
 async function health(){
   let H;
   try{H = await getJSON(DPATH() + 'health.json')}catch(e){$('#app').innerHTML = `<div class="card empty"><b>Model health isn’t ready yet.</b>It’s written after each evening check (about 7:30pm).</div>${foot()}`;return}
-  const pc = (v, d = 0) => v == null ? '–' : upct(v, d), sgn = v => v == null ? '–' : `<span class="${cls(v)}">${v >= 0 ? '+' : ''}${upct(v, 1)}</span>`;
+  const pc = (v, d = 0) => v == null ? '–' : upct(v, d), sgn = v => v == null ? '–' : `<span class="${cls(v)}">${v >= 0 ? '+' : '−'}${upct(v, 1)}</span>`;
   const line = (st, label) => !st || !st.n ? `<span class="muted">${label}: no sales yet</span>`
     : `${label}: <b>${st.n}</b> sales, <b>${pc(st.win_rate)}</b> at a profit, average ${sgn(st.avg_pct)}${st.quick_n ? ` · ${st.quick_n} sold within a week (${pc(st.quick_win_rate)} profitable)` : ''}`;
   const badge = m => m.status === 'watch' ? '<span class="chip sell">Watch</span>' : m.status === 'ok' ? '<span class="chip done">On track</span>' : '<span class="chip">Too early</span>';
