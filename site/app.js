@@ -251,9 +251,17 @@ async function health(){
     </div></details>`;
   const ruleRow = r => `<div class="item" style="display:block"><div class="row between"><b class="small">${esc(r.style)} · ${esc(r.exit_name)}</b>${r.history.n && r.history.quick_n >= 5 && (r.history.quick_win_rate || 0) < 0.15 ? '<span class="chip sell">Quick exits rarely win</span>' : ''}</div>
       <div class="small" style="margin-top:4px">${line(r.live, 'Live')}</div><div class="small muted">${line(r.history, 'History')}${r.history.n ? ` · total ${money(r.history.total)}` : ''}</div></div>`;
+  let R = null;try{R = (await getJSON('data/reviews.json')).reviews || []}catch(e){R = []}
+  const rv = (r, open) => `<details class="x"${open ? ' open' : ''}><summary><span class="main grow"><span class="t">Week to ${esc(fd(r.date))}</span><span class="d" style="display:block">${esc(r.headline || '')}</span></span>${icon.chev}</summary>
+     <div style="padding:4px 16px 14px">${r.summary ? `<p class="small">${esc(r.summary)}</p>` : ''}
+     ${(r.findings || []).length ? `<div class="tiny muted">What it noticed</div><ul class="small" style="margin:4px 0 8px">${r.findings.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+     ${(r.suggestions || []).map(x => `<div class="item" style="display:block;padding:8px 0"><div class="row between"><b class="small">${esc(x.idea)}</b><span class="chip ${x.verdict === 'passed' ? 'done' : x.verdict === 'failed' ? 'sell' : ''}">${esc({passed: 'Passed the test', failed: 'Failed the test', untested: 'Not tested yet', mixed: 'Mixed result'}[x.verdict] || x.verdict || '')}</span></div>
+        ${x.why ? `<div class="small muted">${esc(x.why)}</div>` : ''}${x.result ? `<div class="small" style="margin-top:4px">${esc(x.result)}</div>` : ''}</div>`).join('')}
+     <p class="tiny muted" style="margin:8px 0 0">Written by an AI reviewer that doesn’t run the models. It can only suggest and test; nothing changes unless you approve it.</p></div></details>`;
+  const reviewCard = `<div class="card tight"><h3>Weekly review</h3>${R.length ? R.slice().reverse().slice(0, 6).map((r, i) => rv(r, i === 0)).join('') : '<p class="small muted" style="padding:0 16px 12px">The first review runs on Saturday morning, after the weekly retrain.</p>'}</div>`;
   $('#app').innerHTML = `<a class="back" href="#/compare">‹ Compare</a>
    <div class="pagehead"><h2>Model health</h2><p class="small muted">A daily check of what the models actually did, written after each evening check (last: ${esc(fd(H.as_of))}). It only reports; it never changes a rule. Live results are compared with each model’s history test of the same rules, so a rule that has stopped working shows up early.${H.watch ? ` <b>${H.watch} model${H.watch > 1 ? 's' : ''} to watch.</b>` : ''}</p></div>
-   <div class="cols"><div><div class="card tight"><h3>Each model</h3>${ms.map(modelRow).join('')}</div></div>
+   ${reviewCard}<div class="cols"><div><div class="card tight"><h3>Each model</h3>${ms.map(modelRow).join('')}</div></div>
    <div><div class="card tight"><h3>Each sell rule</h3><p class="tiny muted" style="padding:0 16px">Grouped across Careful, Middle and Bold. Sells that rarely win, especially within a week of buying, are where to look for better rules.</p>${H.rules.filter(r => r.history.n || r.live.n).map(ruleRow).join('')}</div>
    <div class="card"><h3>How to read this</h3><p class="small">One week of live trades is mostly luck, so a model is only compared with its history after ${H.min_n} live sales. “Watch” means live results have fallen clearly behind what the history test promised. That’s a prompt to test a change on history, not a reason to change anything straight away.</p></div></div></div>${foot()}`;
 }

@@ -1,0 +1,34 @@
+name: History test (for the weekly reviewer)
+
+on:
+  workflow_dispatch:
+    inputs:
+      role:
+        description: "Style: quality, earnings, trend or positioning"
+        required: true
+      grid:
+        description: 'Settings to try, as JSON, e.g. {"stop_mult": [1.0, 1.5, 2.0]}'
+        required: true
+      label:
+        description: "Short name for the test"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run the test
+        env:
+          ROLE: ${{ inputs.role }}
+          GRID: ${{ inputs.grid }}
+        run: python -m arena.experiment --role "$ROLE" --grid "$GRID"
