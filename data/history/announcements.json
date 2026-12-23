@@ -4017,6 +4017,28 @@
  ],
  "DYL.AX": [
   {
+   "id": "2924-03178218-6A1361976",
+   "date": "2026-12-23",
+   "time": "2026-12-23T00:36:31.000Z",
+   "headline": "Application for quotation of securities - DYL",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/dyl"
+  },
+  {
+   "id": "2924-03178214-6A1361973",
+   "date": "2026-12-23",
+   "time": "2026-12-23T00:30:31.000Z",
+   "headline": "Issue of Securities",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/dyl"
+  },
+  {
    "id": "2924-03176046-6A1361100",
    "date": "2026-12-17",
    "time": "2026-12-17T06:20:58.000Z",
@@ -12169,6 +12191,28 @@
   }
  ],
  "WGX.AX": [
+  {
+   "id": "2924-03178213-6A1361972",
+   "date": "2026-12-23",
+   "time": "2026-12-23T00:28:46.000Z",
+   "headline": "Notification of cessation of securities - WGX",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/wgx"
+  },
+  {
+   "id": "2924-03178212-6A1361971",
+   "date": "2026-12-23",
+   "time": "2026-12-23T00:28:36.000Z",
+   "headline": "Notification regarding unquoted securities - WGX",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/wgx"
+  },
   {
    "id": "2924-03177276-6A1361566",
    "date": "2026-12-21",
