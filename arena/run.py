@@ -205,11 +205,22 @@ def main(argv=None):
                  "(survivorship bias). Treat replay as optimistic; only live results are a fair test.")
     report.build_site(states, bench, meta["live_start"], md, notes=notes)
     try:
+        from . import health
+        health.build(states, bench, meta["live_start"], config.SITE_DATA_DIR / "health.json")
+    except Exception as e:
+        log.exception("Model health report failed: %s", e)
+    try:
         fmeta, fstates, fbench = run_fresh(md, arena, meta["live_start"])
         report.build_site(fstates, fbench, fmeta["live_start"], md, out_dir=config.SITE_DATA_DIR / "fresh",
                           notes=[f"Fresh start: every model began with $10,000 in cash and placed its first orders on "
                                  f"{fmeta['seeded_on']}'s close, filled at the next open. Everything here is live."],
                           write_macro=False)
+        try:
+            from . import health
+            health.build(fstates, fbench, fmeta["live_start"], config.SITE_DATA_DIR / "fresh" / "health.json",
+                         ref_states=states, mode="fresh")
+        except Exception as e:
+            log.exception("Fresh model health failed: %s", e)
     except Exception as e:
         log.exception("Fresh-start mode failed (main results are unaffected): %s", e)
     log.info("Dashboard data written to %s", config.SITE_DATA_DIR)

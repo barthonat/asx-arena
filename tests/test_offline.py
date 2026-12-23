@@ -57,6 +57,8 @@ def test_synthetic_end_to_end(tmp_path, monkeypatch):
     assert run.main(["--synthetic", "--synthetic-days", "560"]) == 0
     import json
     s = json.loads((tmp_path / "site" / "summary.json").read_text())
+    h = json.loads((tmp_path / "site" / "health.json").read_text())
+    assert len(h["models"]) == len(config.MODEL_IDS) and h["rules"]
     assert len(s["models"]) == len(config.MODEL_IDS)
     for m in s["models"]:
         d = json.loads((tmp_path / "site" / "models" / f"{m['id']}.json").read_text())

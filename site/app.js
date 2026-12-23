@@ -228,14 +228,44 @@ function fresh(){
 }
 function bellBtn(){const b = $('#bell');if(b) b.innerHTML = icon.bell}
 
+/* ---------- model health ---------- */
+async function health(){
+  let H;
+  try{H = await getJSON(DPATH() + 'health.json')}catch(e){$('#app').innerHTML = `<div class="card empty"><b>Model health isn’t ready yet.</b>It’s written after each evening check (about 7:30pm).</div>${foot()}`;return}
+  const pc = (v, d = 0) => v == null ? '–' : upct(v, d), sgn = v => v == null ? '–' : `<span class="${cls(v)}">${v >= 0 ? '+' : ''}${upct(v, 1)}</span>`;
+  const line = (st, label) => !st || !st.n ? `<span class="muted">${label}: no sales yet</span>`
+    : `${label}: <b>${st.n}</b> sales, <b>${pc(st.win_rate)}</b> at a profit, average ${sgn(st.avg_pct)}${st.quick_n ? ` · ${st.quick_n} sold within a week (${pc(st.quick_win_rate)} profitable)` : ''}`;
+  const badge = m => m.status === 'watch' ? '<span class="chip sell">Watch</span>' : m.status === 'ok' ? '<span class="chip done">On track</span>' : '<span class="chip">Too early</span>';
+  const ms = [...H.models].filter(m => !m.id.endsWith('reactive')).sort((a, b) => (b.flags.length - a.flags.length) || store.get('follows', []).includes(b.id) - store.get('follows', []).includes(a.id));
+  const mm = id => S.models.find(m => m.id === id) || {id, role: id.split('-')[0]};
+  const modelRow = m => `<details class="x"><summary><span class="main grow"><span class="t">${sic(m.role, 'width:14px;height:14px;vertical-align:-2px')} ${esc(mname(mm(m.id)))} ${badge(m)}</span>
+      <span class="d" style="display:block">${m.flags.length ? esc(m.flags[0]) : m.live.n ? line(m.live, 'Live') : `Live since ${fd(H.live_start)} · ${m.live.n} closed sales so far (needs ${H.min_n} to compare with history)`}</span></span>${icon.chev}</summary>
+    <div style="padding:4px 16px 14px">
+      ${m.flags.length > 1 ? `<ul class="small" style="margin:6px 0">${m.flags.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+      <p class="small" style="margin:6px 0">${line(m.live, 'Live')}</p>
+      <p class="small muted" style="margin:6px 0">${line(m.history, 'History test (past year)')}</p>
+      <p class="small muted" style="margin:6px 0">Worst fall: live ${pc(m.dd_live)} · history ${pc(m.dd_history)}${m.pred_history.n ? ` · ‘Beats the index in 3 months’ came true ${pc(m.pred_history.hit_rate)} of the time in history${m.pred_live.n ? `, ${pc(m.pred_live.hit_rate)} live` : ''}` : ''} · rules version ${esc(m.rules_version)}</p>
+      ${m.recent.length ? `<div class="tiny muted" style="margin-top:8px">Latest closed trades</div>${m.recent.map(t => `<div class="row between small" style="padding:3px 0"><span>${esc(t.code)} · ${esc(fd(t.bought))} → ${esc(fd(t.sold))} · ${esc(t.exit === 'stop' ? 'safety sell' : t.exit === 'thesis' ? 'reason broke' : t.exit === 'review' ? 'review' : t.exit)}</span><span class="${cls(t.pnl)}">${money(t.pnl)} (${upct(t.pct, 1)})</span></div>`).join('')}` : ''}
+      ${m.skipped.length ? `<div class="tiny muted" style="margin-top:8px">Skipped or cancelled</div>${m.skipped.map(x => `<div class="small" style="padding:2px 0">${esc(x.ticker.replace('.AX', ''))}: ${esc(x.why)}</div>`).join('')}` : ''}
+      <p style="margin:8px 0 0"><a href="#/model/${m.id}" class="small">Open the model ›</a></p>
+    </div></details>`;
+  const ruleRow = r => `<div class="item" style="display:block"><div class="row between"><b class="small">${esc(r.style)} · ${esc(r.exit_name)}</b>${r.history.n && r.history.quick_n >= 5 && (r.history.quick_win_rate || 0) < 0.15 ? '<span class="chip sell">Quick exits rarely win</span>' : ''}</div>
+      <div class="small" style="margin-top:4px">${line(r.live, 'Live')}</div><div class="small muted">${line(r.history, 'History')}${r.history.n ? ` · total ${money(r.history.total)}` : ''}</div></div>`;
+  $('#app').innerHTML = `<a class="back" href="#/compare">‹ Compare</a>
+   <div class="pagehead"><h2>Model health</h2><p class="small muted">A daily check of what the models actually did, written after each evening check (last: ${esc(fd(H.as_of))}). It only reports; it never changes a rule. Live results are compared with each model’s history test of the same rules, so a rule that has stopped working shows up early.${H.watch ? ` <b>${H.watch} model${H.watch > 1 ? 's' : ''} to watch.</b>` : ''}</p></div>
+   <div class="cols"><div><div class="card tight"><h3>Each model</h3>${ms.map(modelRow).join('')}</div></div>
+   <div><div class="card tight"><h3>Each sell rule</h3><p class="tiny muted" style="padding:0 16px">Grouped across Careful, Middle and Bold. Sells that rarely win, especially within a week of buying, are where to look for better rules.</p>${H.rules.filter(r => r.history.n || r.live.n).map(ruleRow).join('')}</div>
+   <div class="card"><h3>How to read this</h3><p class="small">One week of live trades is mostly luck, so a model is only compared with its history after ${H.min_n} live sales. “Watch” means live results have fallen clearly behind what the history test promised. That’s a prompt to test a change on history, not a reason to change anything straight away.</p></div></div></div>${foot()}`;
+}
+
 /* ---------- router ---------- */
 function route(keep){
   const h = location.hash.replace(/^#\/?/, ''), [k, a, b] = h.split('/');
-  const tab = {'': 'today', compare: 'compare', training: 'compare', mine: 'mine', model: 'mine', trade: 'mine', plan: 'today', market: 'market'}[k] || '';
+  const tab = {'': 'today', compare: 'compare', training: 'compare', health: 'compare', mine: 'mine', model: 'mine', trade: 'mine', plan: 'today', market: 'market'}[k] || '';
   document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('on', x.dataset.k === tab));
   charts.forEach(c => c.destroy());charts = [];
   closeSheet();bellBtn();
-  const v = {'': today, compare, training, mine, market, about, model: () => modelView(a, b), trade: () => tradeView(a, b), plan: () => planView(a, b, h.split('/')[3])}[k] || today;
+  const v = {'': today, compare, training, health, mine, market, about, model: () => modelView(a, b), trade: () => tradeView(a, b), plan: () => planView(a, b, h.split('/')[3])}[k] || today;
   Promise.resolve().then(v).catch(err => {$('#app').innerHTML = `<div class="card empty"><b>Something went wrong showing this page.</b>${esc(err.message)}</div>`});
   if(keep !== true) window.scrollTo(0, 0);
 }
@@ -586,7 +616,8 @@ function compare(){
   const head = `<div class="pagehead"><h2>Compare gain and risk</h2><p class="small muted">The best model isn’t just the one that made the most. Look at how far each fell on the way, and how often it beat the index fund, not just once.</p></div>
    <div class="card">${picker()}<div class="row between" style="margin-top:10px"><span class="small">${w ? cap(plabel(w)) : ''}</span>${w ? tag(w) : ''}</div></div>`;
   if(!w){$('#app').innerHTML = head + noWin() + foot();return}
-  const story = `<div class="card"><h3 style="margin:0 0 10px">How did they do?</h3>${headline(w)}</div>${stylesCard(w)}`;
+  const story = `<div class="card"><h3 style="margin:0 0 10px">How did they do?</h3>${headline(w)}</div>${stylesCard(w)}
+    <a class="card item" href="#/health" style="display:flex"><span class="main"><span class="t">Model health</span><span class="d" style="display:block">A daily check of every rule: which sells win and lose, and whether each model is doing what its history test said it would.</span></span>${icon.chev}</a>`;
   const {I, ms} = perf(w);
   const rows = ms.filter(x => !isTwin(x.m) && x.ret != null), twins = ms.filter(x => isTwin(x.m)).length;
   const key = {ret: x => -x.ret, dd: x => -x.dd, ratio: x => -(x.ret / Math.max(x.vol || 1, 0.01)), luck: x => {const r = rolling(x.m.id, w);return r ? -r.wins / r.n : 9}}[UI.sort];
