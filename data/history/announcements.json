@@ -3342,6 +3342,28 @@
  ],
  "CPU.AX": [
   {
+   "id": "2924-03178557-3A709767",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:18:54.000Z",
+   "headline": "Change of Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cpu"
+  },
+  {
+   "id": "2924-03178556-3A709766",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:18:49.000Z",
+   "headline": "Notification regarding unquoted securities - CPU",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cpu"
+  },
+  {
    "id": "2924-03173921-3A708858",
    "date": "2026-12-11",
    "time": "2026-12-11T06:25:31.000Z",
@@ -3512,6 +3534,17 @@
   }
  ],
  "CSL.AX": [
+  {
+   "id": "2924-03178582-3A709776",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:24:19.000Z",
+   "headline": "CSL enters new Australian plasma fractionation agreement",
+   "price_sensitive": false,
+   "types": [
+    "PROGRESS REPORT"
+   ],
+   "url": "https://www.marketindex.com.au/asx/csl"
+  },
   {
    "id": "2924-03176481-3A709360",
    "date": "2026-12-18",
@@ -3760,6 +3793,17 @@
   }
  ],
  "CYL.AX": [
+  {
+   "id": "2924-03178555-6A1362124",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:18:39.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cyl"
+  },
   {
    "id": "2924-03173560-6A1360074",
    "date": "2026-12-10",
@@ -4849,6 +4893,17 @@
  ],
  "FMG.AX": [
   {
+   "id": "2924-03178634-6A1362146",
+   "date": "2026-12-23",
+   "time": "2026-12-23T22:16:30.000Z",
+   "headline": "Fortescue Provides Operational Update",
+   "price_sensitive": true,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/fmg"
+  },
+  {
    "id": "2924-03177329-6A1361592",
    "date": "2026-12-21",
    "time": "2026-12-21T07:09:58.000Z",
@@ -5678,6 +5733,17 @@
  ],
  "IAG.AX": [
   {
+   "id": "2924-03178533-2A1718888",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:14:49.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/iag"
+  },
+  {
    "id": "2924-03177981-2A1718523",
    "date": "2026-12-22",
    "time": "2026-12-22T21:21:50.000Z",
@@ -6085,6 +6151,17 @@
   }
  ],
  "JHX.AX": [
+  {
+   "id": "2924-03178529-2A1718883",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:13:59.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/jhx"
+  },
   {
    "id": "2924-03177446-2A1718252",
    "date": "2026-12-21",
@@ -9844,6 +9921,17 @@
  ],
  "RMD.AX": [
   {
+   "id": "2924-03178573-2A1718904",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:20:49.000Z",
+   "headline": "Entry into a Material Definitive Agreement",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rmd"
+  },
+  {
    "id": "2924-03173373-2A1716415",
    "date": "2026-12-10",
    "time": "2026-12-10T04:37:31.000Z",
@@ -9969,6 +10057,17 @@
  ],
  "RRL.AX": [
   {
+   "id": "2924-03178542-6A1362115",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:16:24.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rrl"
+  },
+  {
    "id": "2924-03177930-6A1361871",
    "date": "2026-12-22",
    "time": "2026-12-22T08:24:38.000Z",
@@ -10036,6 +10135,17 @@
   }
  ],
  "RSG.AX": [
+  {
+   "id": "2924-03178528-6A1362130",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:13:54.000Z",
+   "headline": "Becoming a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rsg"
+  },
   {
    "id": "2924-03178494-6A1362085",
    "date": "2026-12-23",
@@ -12595,6 +12705,17 @@
  ],
  "WDS.AX": [
   {
+   "id": "2924-03178674-6A1362160",
+   "date": "2026-12-23",
+   "time": "2026-12-23T22:55:30.000Z",
+   "headline": "Woodside agrees to sell Browse interest to XRG",
+   "price_sensitive": true,
+   "types": [
+    "ASSET ACQUISITION & DISPOSAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/wds"
+  },
+  {
    "id": "2924-03178158-6A1361955",
    "date": "2026-12-22",
    "time": "2026-12-22T23:02:30.000Z",
@@ -13309,6 +13430,17 @@
   }
  ],
  "ZIP.AX": [
+  {
+   "id": "2924-03178605-2A1718859",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:48:05.000Z",
+   "headline": "Notification regarding unquoted securities - ZIP",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/zip"
+  },
   {
    "id": "2924-03178436-2A1718860",
    "date": "2026-12-23",
