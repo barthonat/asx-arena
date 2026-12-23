@@ -8393,6 +8393,17 @@
  ],
  "PME.AX": [
   {
+   "id": "2924-03178271-3A709719",
+   "date": "2026-12-23",
+   "time": "2026-12-23T02:38:21.000Z",
+   "headline": "Sale of 755,000 shares each by founders",
+   "price_sensitive": true,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pme"
+  },
+  {
    "id": "2924-03178205-3A709705",
    "date": "2026-12-23",
    "time": "2026-12-23T00:03:16.000Z",
