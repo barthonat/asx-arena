@@ -273,6 +273,17 @@
  ],
  "AFI.AX": [
   {
+   "id": "2924-03178614-3A709789",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:58:25.000Z",
+   "headline": "Update - Notification of buy-back - AFI",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/afi"
+  },
+  {
    "id": "2924-03178063-3A709681",
    "date": "2026-12-22",
    "time": "2026-12-22T22:03:40.000Z",
@@ -384,6 +395,17 @@
   }
  ],
  "AGL.AX": [
+  {
+   "id": "2924-03178584-2A1718907",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:27:09.000Z",
+   "headline": "AGL establishes strategic investment platform",
+   "price_sensitive": true,
+   "types": [
+    "PROGRESS REPORT"
+   ],
+   "url": "https://www.marketindex.com.au/asx/agl"
+  },
   {
    "id": "2924-03173595-2A1716504",
    "date": "2026-12-10",
@@ -1244,6 +1266,17 @@
   }
  ],
  "APE.AX": [
+  {
+   "id": "2924-03178635-2A1718934",
+   "date": "2026-12-23",
+   "time": "2026-12-23T22:16:45.000Z",
+   "headline": "Notification of cessation of securities - APE",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/ape"
+  },
   {
    "id": "2924-03177515-2A1718316",
    "date": "2026-12-21",
@@ -3059,6 +3092,39 @@
  ],
  "CMM.AX": [
   {
+   "id": "2924-03178766-6A1362201",
+   "date": "2026-12-24",
+   "time": "2026-12-24T01:39:15.000Z",
+   "headline": "Proposed issue of securities - CMM",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cmm"
+  },
+  {
+   "id": "2924-03178764-6A1362199",
+   "date": "2026-12-24",
+   "time": "2026-12-24T01:30:40.000Z",
+   "headline": "Proposed issue of securities - CMM",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cmm"
+  },
+  {
+   "id": "2924-03178579-6A1362120",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:21:29.000Z",
+   "headline": "Acquisition of Shine Project",
+   "price_sensitive": true,
+   "types": [
+    "ASSET ACQUISITION & DISPOSAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cmm"
+  },
+  {
    "id": "2924-03178359-6A1362020",
    "date": "2026-12-23",
    "time": "2026-12-23T05:28:32.000Z",
@@ -4485,6 +4551,17 @@
  ],
  "EMR.AX": [
   {
+   "id": "2924-03178760-6A1362197",
+   "date": "2026-12-24",
+   "time": "2026-12-24T01:23:55.000Z",
+   "headline": "FY26 Modern Slavery Statement",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/emr"
+  },
+  {
    "id": "2924-03176910-6A1361441",
    "date": "2026-12-20",
    "time": "2026-12-20T22:06:11.000Z",
@@ -4552,6 +4629,28 @@
   }
  ],
  "EOS.AX": [
+  {
+   "id": "2924-03178740-2A1718979",
+   "date": "2026-12-24",
+   "time": "2026-12-24T00:53:40.000Z",
+   "headline": "Notice under section 708A(5)(e) of the Corporations Act 2001",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/eos"
+  },
+  {
+   "id": "2924-03178739-2A1718978",
+   "date": "2026-12-24",
+   "time": "2026-12-24T00:49:10.000Z",
+   "headline": "Application for quotation of securities - EOS",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/eos"
+  },
   {
    "id": "2924-03178410-2A1718847",
    "date": "2026-12-23",
@@ -5028,6 +5127,39 @@
   }
  ],
  "FRW.AX": [
+  {
+   "id": "2924-03178676-3A709805",
+   "date": "2026-12-23",
+   "time": "2026-12-23T22:58:35.000Z",
+   "headline": "Disclosure Notice - D&O Relevant Interests",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/frw"
+  },
+  {
+   "id": "2924-03178648-3A709795",
+   "date": "2026-12-23",
+   "time": "2026-12-23T22:26:40.000Z",
+   "headline": "Financial Assistance for the Purchase of Shares",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/frw"
+  },
+  {
+   "id": "2924-03178617-3A709790",
+   "date": "2026-12-23",
+   "time": "2026-12-23T22:00:55.000Z",
+   "headline": "Application for quotation of securities - FRW",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/frw"
+  },
   {
    "id": "2924-03178081-3A709686",
    "date": "2026-12-22",
@@ -6547,6 +6679,17 @@
  ],
  "LSF.AX": [
   {
+   "id": "2924-03178581-3A709775",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:23:19.000Z",
+   "headline": "Net Tangible Asset Backing",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/lsf"
+  },
+  {
    "id": "2924-03178004-3A709660",
    "date": "2026-12-22",
    "time": "2026-12-22T21:26:00.000Z",
@@ -6636,6 +6779,17 @@
   }
  ],
  "LTR.AX": [
+  {
+   "id": "2924-03178667-6A1362163",
+   "date": "2026-12-23",
+   "time": "2026-12-23T22:45:30.000Z",
+   "headline": "Becoming a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/ltr"
+  },
   {
    "id": "2924-03178479-6A1362076",
    "date": "2026-12-23",
@@ -7248,6 +7402,17 @@
   }
  ],
  "MQG.AX": [
+  {
+   "id": "2924-03178528-6A1362130",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:13:54.000Z",
+   "headline": "Becoming a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mqg"
+  },
   {
    "id": "2924-03178511-3A709760",
    "date": "2026-12-23",
@@ -8076,6 +8241,28 @@
  ],
  "NWS.AX": [
   {
+   "id": "2924-03178713-2A1718963",
+   "date": "2026-12-24",
+   "time": "2026-12-24T00:14:20.000Z",
+   "headline": "Appendix 3C",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nws"
+  },
+  {
+   "id": "2924-03178712-2A1718961",
+   "date": "2026-12-24",
+   "time": "2026-12-24T00:12:15.000Z",
+   "headline": "Appendix 3C",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nws"
+  },
+  {
    "id": "2924-03178252-2A1718666",
    "date": "2026-12-23",
    "time": "2026-12-23T01:48:01.000Z",
@@ -8697,6 +8884,17 @@
  ],
  "PDN.AX": [
   {
+   "id": "2924-03178554-6A1362123",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:18:29.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pdn"
+  },
+  {
    "id": "2924-03177987-6A1361904",
    "date": "2026-12-22",
    "time": "2026-12-22T21:23:05.000Z",
@@ -9236,6 +9434,17 @@
   }
  ],
  "PRN.AX": [
+  {
+   "id": "2924-03178834-6A1362233",
+   "date": "2026-12-24",
+   "time": "2026-12-24T04:22:21.000Z",
+   "headline": "Update - Notification of buy-back - PRN",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/prn"
+  },
   {
    "id": "2924-03177448-6A1361687",
    "date": "2026-12-21",
@@ -11661,6 +11870,17 @@
  ],
  "TAH.AX": [
   {
+   "id": "2924-03178552-3A709764",
+   "date": "2026-12-23",
+   "time": "2026-12-23T21:18:09.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/tah"
+  },
+  {
    "id": "2924-03178468-3A709754",
    "date": "2026-12-23",
    "time": "2026-12-23T07:10:37.000Z",
@@ -11932,6 +12152,17 @@
   }
  ],
  "TLX.AX": [
+  {
+   "id": "2924-03178691-3A709807",
+   "date": "2026-12-23",
+   "time": "2026-12-23T23:27:00.000Z",
+   "headline": "Proposed issue of securities - TLX",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/tlx"
+  },
   {
    "id": "2924-03175100-3A709095",
    "date": "2026-12-15",
