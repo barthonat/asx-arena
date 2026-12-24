@@ -7045,6 +7045,17 @@
  ],
  "MIN.AX": [
   {
+   "id": "2924-03178806-6A1362218",
+   "date": "2026-12-24",
+   "time": "2026-12-24T03:16:30.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/min"
+  },
+  {
    "id": "2924-03176494-6A1361276",
    "date": "2026-12-18",
    "time": "2026-12-18T03:55:52.000Z",
