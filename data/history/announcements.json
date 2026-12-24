@@ -8765,6 +8765,50 @@
  ],
  "PLS.AX": [
   {
+   "id": "2924-03178727-6A1362184",
+   "date": "2026-12-24",
+   "time": "2026-12-24T00:31:55.000Z",
+   "headline": "Change of Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pls"
+  },
+  {
+   "id": "2924-03178724-6A1362182",
+   "date": "2026-12-24",
+   "time": "2026-12-24T00:27:30.000Z",
+   "headline": "Notification of cessation of securities - PLS",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pls"
+  },
+  {
+   "id": "2924-03178722-6A1362181",
+   "date": "2026-12-24",
+   "time": "2026-12-24T00:26:00.000Z",
+   "headline": "Notification regarding unquoted securities - PLS",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pls"
+  },
+  {
+   "id": "2924-03178718-6A1362180",
+   "date": "2026-12-24",
+   "time": "2026-12-24T00:21:50.000Z",
+   "headline": "Notification regarding unquoted securities - PLS",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pls"
+  },
+  {
    "id": "2924-03177427-6A1361658",
    "date": "2026-12-21",
    "time": "2026-12-21T21:16:56.000Z",
