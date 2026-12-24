@@ -10180,6 +10180,17 @@
  ],
  "RSG.AX": [
   {
+   "id": "2924-03178802-6A1362215",
+   "date": "2026-12-24",
+   "time": "2026-12-24T03:07:10.000Z",
+   "headline": "Ceasing to be a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rsg"
+  },
+  {
    "id": "2924-03178528-6A1362130",
    "date": "2026-12-23",
    "time": "2026-12-23T21:13:54.000Z",
