@@ -427,7 +427,7 @@ def add_trading_days(d: date, n):
     out = d
     while n > 0:
         out += timedelta(days=1)
-        if out.weekday() < 5:
+        if out.weekday() < 5 and out.isoformat() not in config.ASX_HOLIDAYS:
             n -= 1
     return out
 
@@ -800,7 +800,11 @@ def publish(message):
 
 
 def market_open(now):
-    return now.weekday() < 5 and now.replace(hour=10, minute=0) <= now <= now.replace(hour=16, minute=5)
+    d = now.date().isoformat()
+    if now.weekday() >= 5 or d in config.ASX_HOLIDAYS:
+        return False
+    end = now.replace(hour=14, minute=10) if d in config.ASX_EARLY_CLOSE else now.replace(hour=16, minute=5)
+    return now.replace(hour=10, minute=0) <= now <= end
 
 
 def main(argv=None):
@@ -858,6 +862,8 @@ def main(argv=None):
     # loop until the end of this half-session (13:00 or 16:05 Sydney time)
     end = (now.replace(hour=13, minute=0, second=0) if now < now.replace(hour=12, minute=55)
            else now.replace(hour=16, minute=5, second=0))
+    if now.date().isoformat() in config.ASX_EARLY_CLOSE:
+        end = min(end, now.replace(hour=14, minute=10, second=0))
     log.info("News watch running until %s Sydney time", end.strftime("%H:%M"))
     first = True
     while datetime.now(SYD) < end:

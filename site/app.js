@@ -58,21 +58,27 @@ function sydNow(){
   return {date, mins: (+p.hour % 24) * 60 + +p.minute, wd: D(date).getUTCDay()};
 }
 const isWeekday = s => {const w = D(s).getUTCDay();return w > 0 && w < 6};
+// ASX public holidays (market closed) and early closes (2:10pm). Source: ASX trade calendar.
+const ASX_CLOSED = {'2026-12-25': 'Christmas Day', '2026-12-28': 'Boxing Day', '2027-01-01': 'New Year’s Day', '2027-01-26': 'Australia Day',
+  '2027-03-26': 'Good Friday', '2027-03-29': 'Easter Monday', '2027-04-26': 'Anzac Day', '2027-06-14': 'King’s Birthday',
+  '2027-12-27': 'Christmas Day', '2027-12-28': 'Boxing Day'};
+const ASX_EARLY = {'2026-12-24': 850, '2026-12-31': 850, '2027-12-24': 850, '2027-12-31': 850};
+const isTradingDay = s => isWeekday(s) && !ASX_CLOSED[s];
 const addDays = (s, n) => {const d = D(s);d.setUTCDate(d.getUTCDate() + n);return d.toISOString().slice(0, 10)};
-function nextTradingDay(s){let d = addDays(s, 1);while(!isWeekday(d)) d = addDays(d, 1);return d}
+function nextTradingDay(s){let d = addDays(s, 1);while(!isTradingDay(d)) d = addDays(d, 1);return d}
 function clock(){
-  const n = sydNow(), wk = isWeekday(n.date);
+  const n = sydNow(), wk = isTradingDay(n.date), close = ASX_EARLY[n.date] || 970;
   let state;
-  if(!wk) state = 'weekend';
+  if(!wk) state = ASX_CLOSED[n.date] ? 'holiday' : 'weekend';
   else if(n.mins < 600) state = 'pre';
-  else if(n.mins < 970) state = 'open';
+  else if(n.mins < close) state = 'open';
   else state = S.last_date >= n.date ? 'evening' : 'post';
   const nextOpen = (wk && n.mins < 600) ? n.date : nextTradingDay(n.date);
   // Orders planned last night fill at today's 10:00 open. Until tonight's run makes new plans,
   // the "planned" list is this morning's trades, not tomorrow's.
   const morning = wk && n.mins >= 600 && !(S.last_date >= n.date);
   const orderDay = morning ? n.date : nextOpen;
-  return {...n, state, nextOpen, morning, orderDay};
+  return {...n, state, nextOpen, morning, orderDay, holiday: ASX_CLOSED[n.date] || null, early: ASX_EARLY[n.date] ? '2:10pm' : null};
 }
 
 /* ---------- one track record per model ----------
@@ -283,13 +289,14 @@ const foot = () => `<div class="foot"><div style="margin-bottom:8px">${S ? fresh
 function statusCard(){
   const c = clock(), lv = liveDays(), no = fd(c.nextOpen);
   const msgs = {
+    holiday: [`Market closed for ${c.holiday || 'a public holiday'}`, `The ASX is shut today. Plans from the last trading day fill at <b>${no}, 10:00</b>. Nothing changes until then.`, icon.moon],
     weekend: ['Market closed for the weekend', `Plans made on Friday evening fill at <b>${no}, 10:00</b>. Nothing changes until then.`, icon.moon],
     pre: ['Market opens at 10:00', `Last night’s plans fill at the open. There’s still time to read them first.`, icon.clock],
     open: ['Market open', `The “+ news” models are watching announcements and headlines. Everyone else decides tonight.`, icon.pulse],
     post: ['Market closed', `Tonight’s review runs after about 7:30pm. New plans will fill at <b>${no}, 10:00</b>.`, icon.moon],
     evening: ['Tonight’s plans are set', `Anything planned fills at <b>${no}, 10:00</b>. You have until then to read the reasons.`, icon.check],
   }[c.state];
-  const step = {pre: -1, open: 1, post: 2, evening: 3, weekend: 4}[c.state];
+  const step = {pre: -1, open: 1, post: 2, evening: 3, weekend: 4, holiday: 4}[c.state];
   const tl = [['10:00', 'Open: plans fill'], ['During', 'News models act'], ['4:10pm', 'Close'], ['~7:30pm', 'Review: new plans']]
     .map(([t, l], i) => `<div class="${i < step ? 'past' : ''} ${i === step || (step === 4 && i === 0) || (step === -1 && i === 0) ? 'cur' : ''}">${t}<br>${l}</div>`).join('');
   const live = FRESH() ? (lv <= 0 ? `<hr><p class="small" style="margin:0"><span class="chip live">Fresh start</span> ${c.morning ? 'each model started with $10,000 and made its first trades at <b>today’s</b> 10:00 open. Its portfolio updates after tonight’s check.' : `every model holds $10,000 in cash. Its first orders fill at the open on <b>${fd(c.orderDay)}</b>; results appear after that day’s close.`}</p>` : `<hr><p class="small" style="margin:0"><span class="chip live">Fresh start</span> day ${lv}. Everything in this mode is live.</p>`)
@@ -984,7 +991,7 @@ function closeSheet(){const s = $('#sheet');if(s) s.innerHTML = ''}
 
 /* ---------- calendar reminder (.ics, made in the browser) ---------- */
 function ics(){
-  const c = clock(), d = (isWeekday(c.date) ? c.date : nextTradingDay(c.date)).replace(/-/g, '');
+  const c = clock(), d = (isTradingDay(c.date) ? c.date : nextTradingDay(c.date)).replace(/-/g, '');
   const url = location.href.split('#')[0];
   const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tideline//EN', 'BEGIN:VEVENT', 'UID:arena-evening@asx-arena', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
     `DTSTART;TZID=Australia/Sydney:${d}T200000`, 'DURATION:PT10M', 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 'SUMMARY:Tideline: tonight’s plans are in',

@@ -123,3 +123,8 @@ MODEL_IDS = [f"{r}-{p.id}" for r in ROLES for p in PROFILES]
 
 def profile_by_id(pid: str) -> Profile:
     return next(p for p in PROFILES if p.id == pid)
+
+# ASX public holidays (closed) and early closes (14:10 Sydney). Source: ASX trade calendar.
+ASX_HOLIDAYS = {"2026-12-25", "2026-12-28", "2027-01-01", "2027-01-26", "2027-03-26", "2027-03-29", "2027-04-26",
+                "2027-06-14", "2027-12-27", "2027-12-28"}
+ASX_EARLY_CLOSE = {"2026-12-24", "2026-12-31", "2027-12-24", "2027-12-31"}
