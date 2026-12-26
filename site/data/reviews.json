@@ -1,1 +1,14 @@
-{"reviews": []}
+{
+  "reviews": [
+    {
+      "date": "2026-12-26",
+      "headline": "Quiet week: too few trades to learn from",
+      "summary": "Live tracking only started on 19 December, and in the week since, just 2 trades have been sold across all 32 portfolios in both modes. Every model is still marked 'early' and none is on watch, so there isn't enough live evidence to judge any rule yet. No changes were suggested or tested.",
+      "findings": [
+        "Only 2 live sales in the last 7 days, both in Track record: Earnings Careful sold one holding at a review for +24.0%, and Trend's reactive model sold one on news for +0.7%. Fresh start has no completed sales yet. Two trades are not a pattern.",
+        "Worth watching once more trades come in: in the history test, Earnings' trailing-stop sells won 33% of 139 trades, and the 18 that sold within a week all lost money. The Earnings entry and exit rules were changed on 22 December, so it's too soon to tell whether that has helped."
+      ],
+      "suggestions": []
+    }
+  ]
+}
