@@ -3748,6 +3748,17 @@
  ],
  "CWY.AX": [
   {
+   "id": "2924-03178898-3A709840",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:20:10.000Z",
+   "headline": "Ceasing to be a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cwy"
+  },
+  {
    "id": "2924-03177917-3A709643",
    "date": "2026-12-22",
    "time": "2026-12-22T08:17:48.000Z",
@@ -4324,6 +4335,17 @@
   }
  ],
  "DYL.AX": [
+  {
+   "id": "2924-03178950-6A1362306",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:30:50.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/dyl"
+  },
   {
    "id": "2924-03178218-6A1361976",
    "date": "2026-12-23",
@@ -5297,6 +5319,17 @@
  ],
  "GGP.AX": [
   {
+   "id": "2924-03178905-6A1362270",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:21:40.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/ggp"
+  },
+  {
    "id": "2924-03176097-6A1361122",
    "date": "2026-12-17",
    "time": "2026-12-17T08:19:39.000Z",
@@ -5353,6 +5386,17 @@
   }
  ],
  "GMD.AX": [
+  {
+   "id": "2924-03178952-6A1362307",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:31:10.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/gmd"
+  },
   {
    "id": "2924-03177373-6A1361621",
    "date": "2026-12-21",
@@ -5432,6 +5476,17 @@
   }
  ],
  "GMG.AX": [
+  {
+   "id": "2924-03178968-2A1719136",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:53:05.000Z",
+   "headline": "Goodman Group Capital Reallocation",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/gmg"
+  },
   {
    "id": "2924-03177229-2A1718161",
    "date": "2026-12-21",
@@ -8476,6 +8531,28 @@
  ],
  "NXT.AX": [
   {
+   "id": "2924-03178963-2A1719091",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:35:30.000Z",
+   "headline": "Ackland Proposal - Board Rejects Control Without a Premium",
+   "price_sensitive": true,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nxt"
+  },
+  {
+   "id": "2924-03178937-2A1719075",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:28:50.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nxt"
+  },
+  {
    "id": "2924-03178478-2A1718867",
    "date": "2026-12-23",
    "time": "2026-12-23T07:42:42.000Z",
@@ -10399,6 +10476,17 @@
   }
  ],
  "RSG.AX": [
+  {
+   "id": "2924-03178962-6A1362304",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:35:05.000Z",
+   "headline": "Corporate Presentation",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rsg"
+  },
   {
    "id": "2924-03178802-6A1362215",
    "date": "2026-12-24",
