@@ -3748,6 +3748,17 @@
  ],
  "CWY.AX": [
   {
+   "id": "2924-03179043-3A709886",
+   "date": "2026-12-29",
+   "time": "2026-12-29T01:14:11.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cwy"
+  },
+  {
    "id": "2924-03178898-3A709840",
    "date": "2026-12-28",
    "time": "2026-12-28T21:20:10.000Z",
