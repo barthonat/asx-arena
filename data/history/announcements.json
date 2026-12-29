@@ -273,6 +273,17 @@
  ],
  "AFI.AX": [
   {
+   "id": "2924-03179011-3A709873",
+   "date": "2026-12-28",
+   "time": "2026-12-28T22:57:25.000Z",
+   "headline": "Weekly Estimated NTA as at 24 December 2026",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/afi"
+  },
+  {
    "id": "2924-03178614-3A709789",
    "date": "2026-12-23",
    "time": "2026-12-23T21:58:25.000Z",
@@ -1065,6 +1076,28 @@
  ],
  "ANZ.AX": [
   {
+   "id": "2924-03179028-3A709882",
+   "date": "2026-12-28",
+   "time": "2026-12-28T23:57:50.000Z",
+   "headline": "Change of Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/anz"
+  },
+  {
+   "id": "2924-03179026-3A709879",
+   "date": "2026-12-28",
+   "time": "2026-12-28T23:50:15.000Z",
+   "headline": "Change of Director's Interest Notice",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/anz"
+  },
+  {
    "id": "2924-03177812-3A709624",
    "date": "2026-12-22",
    "time": "2026-12-22T05:26:22.000Z",
@@ -1664,6 +1697,28 @@
  ],
  "AZJ.AX": [
   {
+   "id": "2924-03179175-2A1719307",
+   "date": "2026-12-29",
+   "time": "2026-12-29T06:49:57.000Z",
+   "headline": "Becoming a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/azj"
+  },
+  {
+   "id": "2924-03178890-2A1719089",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:18:45.000Z",
+   "headline": "Ceasing to be a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/azj"
+  },
+  {
    "id": "2924-03178489-2A1718873",
    "date": "2026-12-23",
    "time": "2026-12-23T08:00:32.000Z",
@@ -1914,6 +1969,28 @@
  ],
  "BGL.AX": [
   {
+   "id": "2924-03179040-6A1362326",
+   "date": "2026-12-29",
+   "time": "2026-12-29T01:11:06.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bgl"
+  },
+  {
+   "id": "2924-03178885-6A1362263",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:17:10.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bgl"
+  },
+  {
    "id": "2924-03178390-6A1362029",
    "date": "2026-12-23",
    "time": "2026-12-23T06:11:32.000Z",
@@ -2150,6 +2227,28 @@
   }
  ],
  "BPT.AX": [
+  {
+   "id": "2924-03179116-2A1719260",
+   "date": "2026-12-29",
+   "time": "2026-12-29T04:58:31.000Z",
+   "headline": "Change in substantial holding from MUFG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bpt"
+  },
+  {
+   "id": "2924-03179102-2A1719252",
+   "date": "2026-12-29",
+   "time": "2026-12-29T03:53:01.000Z",
+   "headline": "Becoming a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/bpt"
+  },
   {
    "id": "2924-03174928-2A1717073",
    "date": "2026-12-15",
@@ -3781,6 +3880,17 @@
  ],
  "CWY.AX": [
   {
+   "id": "2924-03179204-3A709909",
+   "date": "2026-12-29",
+   "time": "2026-12-29T08:40:47.000Z",
+   "headline": "Ceasing to be a substantial holder from MUFG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/cwy"
+  },
+  {
    "id": "2924-03179043-3A709886",
    "date": "2026-12-29",
    "time": "2026-12-29T01:14:11.000Z",
@@ -4107,6 +4217,28 @@
   }
  ],
  "DOW.AX": [
+  {
+   "id": "2924-03179177-2A1719312",
+   "date": "2026-12-29",
+   "time": "2026-12-29T06:54:47.000Z",
+   "headline": "Becoming a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/dow"
+  },
+  {
+   "id": "2924-03178889-2A1719087",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:18:20.000Z",
+   "headline": "Ceasing to be a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/dow"
+  },
   {
    "id": "2924-03178484-2A1718871",
    "date": "2026-12-23",
@@ -4617,6 +4749,17 @@
  ],
  "EMR.AX": [
   {
+   "id": "2924-03179048-6A1362327",
+   "date": "2026-12-29",
+   "time": "2026-12-29T01:21:51.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/emr"
+  },
+  {
    "id": "2924-03178760-6A1362197",
    "date": "2026-12-24",
    "time": "2026-12-24T01:23:55.000Z",
@@ -4695,6 +4838,17 @@
   }
  ],
  "EOS.AX": [
+  {
+   "id": "2924-03179087-2A1719246",
+   "date": "2026-12-29",
+   "time": "2026-12-29T02:50:41.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/eos"
+  },
   {
    "id": "2924-03178740-2A1718979",
    "date": "2026-12-24",
@@ -6596,6 +6750,17 @@
  ],
  "LLC.AX": [
   {
+   "id": "2924-03178893-2A1719063",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:19:15.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/llc"
+  },
+  {
    "id": "2924-03178130-2A1718608",
    "date": "2026-12-22",
    "time": "2026-12-22T22:42:45.000Z",
@@ -6778,6 +6943,17 @@
  ],
  "LSF.AX": [
   {
+   "id": "2924-03178942-3A709853",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:29:35.000Z",
+   "headline": "Net Tangible Asset Backing",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/lsf"
+  },
+  {
    "id": "2924-03178581-3A709775",
    "date": "2026-12-23",
    "time": "2026-12-23T21:23:19.000Z",
@@ -6878,6 +7054,17 @@
   }
  ],
  "LTR.AX": [
+  {
+   "id": "2924-03178936-6A1362288",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:28:40.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/ltr"
+  },
   {
    "id": "2924-03178667-6A1362163",
    "date": "2026-12-23",
@@ -7172,6 +7359,17 @@
   }
  ],
  "MFF.AX": [
+  {
+   "id": "2924-03179117-2A1719261",
+   "date": "2026-12-29",
+   "time": "2026-12-29T05:14:26.000Z",
+   "headline": "Weekly NTA",
+   "price_sensitive": false,
+   "types": [
+    "PERIODIC REPORTS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mff"
+  },
   {
    "id": "2924-03177183-2A1718139",
    "date": "2026-12-21",
@@ -7502,6 +7700,61 @@
  ],
  "MQG.AX": [
   {
+   "id": "2924-03179178-2A1719314",
+   "date": "2026-12-29",
+   "time": "2026-12-29T06:55:57.000Z",
+   "headline": "Becoming a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mqg"
+  },
+  {
+   "id": "2924-03179177-2A1719312",
+   "date": "2026-12-29",
+   "time": "2026-12-29T06:54:47.000Z",
+   "headline": "Becoming a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mqg"
+  },
+  {
+   "id": "2924-03179175-2A1719307",
+   "date": "2026-12-29",
+   "time": "2026-12-29T06:49:57.000Z",
+   "headline": "Becoming a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mqg"
+  },
+  {
+   "id": "2924-03179174-3A709905",
+   "date": "2026-12-29",
+   "time": "2026-12-29T06:48:27.000Z",
+   "headline": "Ceasing to be a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mqg"
+  },
+  {
+   "id": "2924-03178890-2A1719089",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:18:45.000Z",
+   "headline": "Ceasing to be a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mqg"
+  },
+  {
    "id": "2924-03178528-6A1362130",
    "date": "2026-12-23",
    "time": "2026-12-23T21:13:54.000Z",
@@ -7737,6 +7990,17 @@
  ],
  "MTS.AX": [
   {
+   "id": "2924-03179135-2A1719274",
+   "date": "2026-12-29",
+   "time": "2026-12-29T05:42:16.000Z",
+   "headline": "Becoming a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/mts"
+  },
+  {
    "id": "2924-03173994-2A1716667",
    "date": "2026-12-11",
    "time": "2026-12-11T08:32:42.000Z",
@@ -7861,6 +8125,17 @@
   }
  ],
  "NAB.AX": [
+  {
+   "id": "2924-03179096-3A709900",
+   "date": "2026-12-29",
+   "time": "2026-12-29T03:24:31.000Z",
+   "headline": "Application for quotation of securities - NAB",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nab"
+  },
   {
    "id": "2924-03176071-3A709285",
    "date": "2026-12-17",
@@ -8112,6 +8387,17 @@
  ],
  "NIC.AX": [
   {
+   "id": "2924-03179148-2A1719284",
+   "date": "2026-12-29",
+   "time": "2026-12-29T06:03:52.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nic"
+  },
+  {
    "id": "2924-03176313-2A1717725",
    "date": "2026-12-17",
    "time": "2026-12-17T22:44:16.000Z",
@@ -8339,6 +8625,50 @@
   }
  ],
  "NWS.AX": [
+  {
+   "id": "2924-03179061-2A1719228",
+   "date": "2026-12-29",
+   "time": "2026-12-29T01:35:36.000Z",
+   "headline": "Appendix 3C",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nws"
+  },
+  {
+   "id": "2924-03179057-2A1719225",
+   "date": "2026-12-29",
+   "time": "2026-12-29T01:33:41.000Z",
+   "headline": "Appendix 3C",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nws"
+  },
+  {
+   "id": "2924-03179031-2A1719208",
+   "date": "2026-12-29",
+   "time": "2026-12-29T00:20:10.000Z",
+   "headline": "Appendix 3C",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nws"
+  },
+  {
+   "id": "2924-03179030-2A1719207",
+   "date": "2026-12-29",
+   "time": "2026-12-29T00:19:05.000Z",
+   "headline": "Appendix 3C",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/nws"
+  },
   {
    "id": "2924-03178713-2A1718963",
    "date": "2026-12-24",
@@ -9556,6 +9886,17 @@
  ],
  "PRN.AX": [
   {
+   "id": "2924-03179169-6A1362355",
+   "date": "2026-12-29",
+   "time": "2026-12-29T06:35:22.000Z",
+   "headline": "Update - Notification of buy-back - PRN",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/prn"
+  },
+  {
    "id": "2924-03178834-6A1362233",
    "date": "2026-12-24",
    "time": "2026-12-24T04:22:21.000Z",
@@ -9635,6 +9976,17 @@
  ],
  "PRU.AX": [
   {
+   "id": "2924-03179071-6A1362331",
+   "date": "2026-12-29",
+   "time": "2026-12-29T02:20:26.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pru"
+  },
+  {
    "id": "2924-03178229-6A1361978",
    "date": "2026-12-23",
    "time": "2026-12-23T01:01:21.000Z",
@@ -9702,6 +10054,28 @@
   }
  ],
  "PXA.AX": [
+  {
+   "id": "2924-03179072-3A709891",
+   "date": "2026-12-29",
+   "time": "2026-12-29T02:20:51.000Z",
+   "headline": "Becoming a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pxa"
+  },
+  {
+   "id": "2924-03179050-3A709887",
+   "date": "2026-12-29",
+   "time": "2026-12-29T01:26:26.000Z",
+   "headline": "Ceasing to be a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/pxa"
+  },
   {
    "id": "2924-03178439-3A709746",
    "date": "2026-12-23",
@@ -10521,6 +10895,17 @@
  ],
  "RSG.AX": [
   {
+   "id": "2924-03179197-6A1362365",
+   "date": "2026-12-29",
+   "time": "2026-12-29T07:43:22.000Z",
+   "headline": "Becoming a substantial holder",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rsg"
+  },
+  {
    "id": "2924-03178962-6A1362304",
    "date": "2026-12-28",
    "time": "2026-12-28T21:35:05.000Z",
@@ -10734,6 +11119,17 @@
  ],
  "RYM.AX": [
   {
+   "id": "2924-03178862-3A709850",
+   "date": "2026-12-28",
+   "time": "2026-12-28T20:30:10.000Z",
+   "headline": "Ongoing Disclosure Notice (Graeme Wong)",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rym"
+  },
+  {
    "id": "2924-03171941-3A708455",
    "date": "2026-12-07",
    "time": "2026-12-07T21:10:25.000Z",
@@ -10937,6 +11333,28 @@
   }
  ],
  "SDF.AX": [
+  {
+   "id": "2924-03179178-2A1719314",
+   "date": "2026-12-29",
+   "time": "2026-12-29T06:55:57.000Z",
+   "headline": "Becoming a substantial holder from MQG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/sdf"
+  },
+  {
+   "id": "2924-03178894-2A1719064",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:19:30.000Z",
+   "headline": "Change in substantial holding",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/sdf"
+  },
   {
    "id": "2924-03178445-2A1718861",
    "date": "2026-12-23",
@@ -12785,6 +13203,17 @@
  ],
  "VNT.AX": [
   {
+   "id": "2924-03179190-2A1719321",
+   "date": "2026-12-29",
+   "time": "2026-12-29T07:17:42.000Z",
+   "headline": "Ceasing to be a substantial holder from MUFG",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/vnt"
+  },
+  {
    "id": "2924-03177964-2A1718536",
    "date": "2026-12-22",
    "time": "2026-12-22T21:17:20.000Z",
@@ -12964,6 +13393,17 @@
   }
  ],
  "WAM.AX": [
+  {
+   "id": "2924-03178874-2A1719083",
+   "date": "2026-12-28",
+   "time": "2026-12-28T21:14:05.000Z",
+   "headline": "Change in substantial holding from WAM/WMI/WAX",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/wam"
+  },
   {
    "id": "2924-03176990-2A1718051",
    "date": "2026-12-20",
