@@ -11225,6 +11225,17 @@
  ],
  "RSG.AX": [
   {
+   "id": "2924-03179556-6A1362506",
+   "date": "2026-12-30",
+   "time": "2026-12-30T23:37:54.000Z",
+   "headline": "Appendix 3Y - Christopher Eger",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rsg"
+  },
+  {
    "id": "2924-03179555-6A1362505",
    "date": "2026-12-30",
    "time": "2026-12-30T23:34:29.000Z",
