@@ -11225,6 +11225,28 @@
  ],
  "RSG.AX": [
   {
+   "id": "2924-03179555-6A1362505",
+   "date": "2026-12-30",
+   "time": "2026-12-30T23:34:29.000Z",
+   "headline": "Notification of cessation of securities - RSG",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rsg"
+  },
+  {
+   "id": "2924-03179554-6A1362504",
+   "date": "2026-12-30",
+   "time": "2026-12-30T23:33:54.000Z",
+   "headline": "Notification regarding unquoted securities - RSG",
+   "price_sensitive": false,
+   "types": [
+    "ISSUED CAPITAL"
+   ],
+   "url": "https://www.marketindex.com.au/asx/rsg"
+  },
+  {
    "id": "2924-03179197-6A1362365",
    "date": "2026-12-29",
    "time": "2026-12-29T07:43:22.000Z",
