@@ -12080,6 +12080,17 @@
  ],
  "SOL.AX": [
   {
+   "id": "2924-03179335-2A1719411",
+   "date": "2026-12-30",
+   "time": "2026-12-30T01:38:20.000Z",
+   "headline": "Change in substantial holding from SOL",
+   "price_sensitive": false,
+   "types": [
+    "SECURITY HOLDER DETAILS"
+   ],
+   "url": "https://www.marketindex.com.au/asx/sol"
+  },
+  {
    "id": "2924-03177110-2A1718117",
    "date": "2026-12-21",
    "time": "2026-12-21T01:43:47.000Z",
