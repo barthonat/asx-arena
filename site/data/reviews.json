@@ -9,6 +9,33 @@
         "Worth watching once more trades come in: in the history test, Earnings' trailing-stop sells won 33% of 139 trades, and the 18 that sold within a week all lost money. The Earnings entry and exit rules were changed on 22 December, so it's too soon to tell whether that has helped."
       ],
       "suggestions": []
+    },
+    {
+      "date": "2027-01-02",
+      "headline": "A burst of news-driven sales on New Year's Eve; two history tests, neither ready to adopt",
+      "summary": "Nine holdings were sold in the past week, but eight came from the four news-driven ('reactive') portfolios, all on 31 December, so this is really one event rather than a trend. Live evidence is still too thin to judge any rule, so both tests below lean on the 2018-2026 history. Neither passed: one helped only the Bold Positioning portfolio, and the other produced results that look unreliable.",
+      "findings": [
+        "8 of the 9 live sales this week were 'sold on news' by the reactive portfolios on 31 December (Track record only; Fresh start has no completed sales yet). 4 won and 4 lost, netting about -$96. Alkane Resources was sold at a -14% loss by two different styles on the same day, so these trades are not independent of each other.",
+        "Trend's 'reason for owning it broke' sell rule looks weak in the history test: it won only 4.5% of 44 trades (-$1,981 in total), and all 13 of those that sold within a week lost money. There are no live sales under this rule yet to confirm it.",
+        "The trailing-stop (safety) sell loses money in the history test for every style, winning only 26-33% of the time: Quality 30% of 115, Earnings 33% of 139, Trend 28% of 145, Positioning 26% of 116. This is partly expected, because a stop's job is to cap losses, but many stop settings were re-tuned on 19 December and 1 January, so it is too early to judge them again."
+      ],
+      "suggestions": [
+        {
+          "idea": "Trend: change how long the moving average is that decides when the 'reason for owning it broke' (currently the 200-day average).",
+          "why": "In the history test, Trend's 'reason broke' sells won 4.5% of 44 trades, and all 13 quick exits (within a week) lost money.",
+          "test": "{\"exit_ma\":[150,250]} for trend",
+          "result": "Whole period / last 3 years. Careful: current 23% / 25% (sharpe 0.25), tested -24% / 1% (sharpe -0.41). Middle: current 168% / 124% (0.63), tested 29% / 52% (0.25). Bold: current 184% / 92% (0.54), tested -18% / 58% (0.06). But 150 and 250 gave exactly the same numbers and 60-230% more trades, which suggests the test changed more than this one setting.",
+          "verdict": "untested",
+          "note": "Both tested values came out identical for every risk level, which shouldn't happen if only this setting changed. The result can't be trusted either way; the owner may want to check how the history test handles exit_ma."
+        },
+        {
+          "idea": "Positioning: hold a stock longer before a review can drop it (minimum hold raised from 10 to 20 or 30 trading days).",
+          "why": "In the history test, Positioning's 'dropped at a review' sells won only 26.5% of 49 trades (-$953 in total).",
+          "test": "{\"min_hold\":[20,30]} for positioning",
+          "result": "Whole period / last 3 years. Careful: no change at either value (stayed 53% / 42%, sharpe 0.44), so no evidence either way. Middle: current 434% / 169% (sharpe 1.17, worst fall -18.1%), best tested (20 days) 349% / 148% (1.06, -21.8%), which is worse. Bold: current 307% / 148% (sharpe 0.87, -27.2%), best tested (30 days) 425% / 175% (0.99, -26.0%), which is better.",
+          "verdict": "mixed"
+        }
+      ]
     }
   ]
 }
